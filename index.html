@@ -325,16 +325,22 @@ async function exportInv(all){const q=new Map();
   XLSX.writeFile(wb,all?`Inventaire-TOTAL-${d}.xlsx`:`Inventaire-${nm}-${d}.xlsx`)}
 // Scanner de codes-barres (caméra principale, torche)
 let stream=null,scanOn=false,scanMode='find',camList=[],camIdx=0,lid=0,zx=null,torchOn=false;
-async function cams(){const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),b=d.filter(x=>/back|rear|arri|environment/i.test(x.label)),L=b.length?b:d,g=L.filter(x=>!/ultra|tele|macro|depth|zoom/i.test(x.label));
-  return (g.length?g:L).sort((x,y)=>x.label.localeCompare(y.label))}
+async function cams(){const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');
+  const arr=d.filter(x=>/back|rear|arri|environment/i.test(x.label)),bad=/ultra|tele|macro|depth|zoom|wide|front|avant|dual|triple|télé|grand/i.test;
+  let L=arr.length?arr:d.filter(x=>x.label!==''||d.length<=2);  // Safari : pas de nom sans autorisation
+  const good=L.filter(x=>!bad(x.label)); if(good.length)L=good;
+  return L.sort((x,y)=>(/principal|main|back/i.test(y.label)-/principal|main|back/i.test(x.label))||x.label.localeCompare(y.label))}
 async function openScan(m){scanMode=m;$('scan').hidden=false;try{await startCam()}catch(e){closeScan();toast('Caméra indisponible : '+e.message,1)}}
 function stopCam(){scanOn=false;stream?.getTracks().forEach(x=>x.stop());stream=null;$('sv').srcObject=null}
 function closeScan(){stopCam();$('scan').hidden=true}
 async function startCam(){stopCam();
   if(!camList.length){const t=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});t.getTracks().forEach(x=>x.stop());
     camList=await cams();const i=camList.findIndex(x=>x.deviceId===localStorage.getItem('bccam'));camIdx=i>=0?i:0}
-  const d=camList[camIdx],vc=d?.deviceId?{deviceId:{exact:d.deviceId},width:{ideal:1280},height:{ideal:720}}:{facingMode:'environment'};
-  try{stream=await navigator.mediaDevices.getUserMedia({video:vc})}catch{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}
+  const d=camList[camIdx],cons=[];
+  if(d?.deviceId)cons.push({deviceId:{exact:d.deviceId},width:{ideal:1280},height:{ideal:720}});
+  cons.push({facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}},{facingMode:{ideal:'environment'}});
+  for(const vc of cons){try{stream=await navigator.mediaDevices.getUserMedia({video:vc});break}catch{}}
+  if(!stream)throw new Error('aucune caméra arrière accessible');
   const v=$('sv');v.srcObject=stream;await v.play();
   const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities?.()||{};$('tbtn').hidden=!cp.torch;torchOn=false;
   if(cp.focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
