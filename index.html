@@ -69,7 +69,8 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 <div id="p_hist" class="page"><div class="card"><div class="bar"><h3>📋 Historique</h3><input id="hs" placeholder="🔍 N°, client, commercial…" style="width:200px"><button class="btn r2 sm adm" data-act="delAll" data-t="commandes">🗑️ Tout supprimer</button></div><div id="hist"></div></div></div>
 
 <div id="p_art" class="page"><div class="card"><div class="bar"><h3>📦 Articles <small id="ac"></small></h3><input id="as" placeholder="🔍 Réf. ou désignation…" style="width:200px">
-<button class="btn g sm" data-act="ascan">📷</button><button class="btn s sm adm" data-act="xbc">📥 Codes-barres</button><button class="btn s sm adm" data-act="imp" data-t="articles">📥 Importer</button><button class="btn g sm adm" data-act="add" data-t="articles">➕ Nouveau</button></div><div id="aimp" class="mut"></div><div id="art"></div>
+<button class="btn g sm" data-act="ascan">📷</button><button class="btn s sm adm" data-act="xbc">📥 Codes-barres</button><button class="btn s sm adm" data-act="imp" data-t="articles">📥 Importer</button><button class="btn g sm adm" data-act="add" data-t="articles">➕ Nouveau</button></div><div class="bar" style="margin:0 0 8px"><select id="asel"><option value="designation">Trier : Désignation</option><option value="reference">Trier : Référence</option><option value="stock_initial">Trier : Stock init.</option><option value="prix">Trier : Prix</option></select><button id="adir" class="btn s sm" data-act="adir">↑ Croissant</button><button id="apos" class="btn s sm" data-act="apos">📦 Stock positif</button><button class="btn s sm" data-act="xafil">📥 Exporter l’affichage (À commander)</button></div>
+<div id="aimp" class="mut"></div><div id="art"></div>
 <div class="adm" style="margin-top:12px"><button class="btn r2 sm" data-act="delAll" data-t="articles">🗑️ Supprimer tous les articles</button></div></div></div>
 
 <div id="p_inv" class="page"><div id="ibn"></div>
@@ -102,7 +103,7 @@ const cKey=c=>[c.code,c.nom,c.matricule_fiscal,String(c.matricule_fiscal||'').re
 const match=(t,q)=>{t=norm(t);return norm(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w))};
 const r3=n=>Math.round(Number(n||0)*1000)/1000, fmt=n=>r3(n).toFixed(3).replace('.',',')+' DT';
 const dt=s=>new Date(s).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
-let me=null,clients=[],articles=[],commandes=[],panier=[],selClient=null,okFn,codes=[],invRows=[],bcIdx=new Map(),bcOf=new Map(),myInv=new Map(),artMap=new Map(),recent=[],selArt=null,pendingCode=null,linkArt=null,metaRows=[],curPage='',seenOpen=0,live=null,bcArt=null,prof=null,curDraft=null,ST=null,editingId=null;
+let me=null,clients=[],articles=[],commandes=[],panier=[],selClient=null,okFn,codes=[],invRows=[],bcIdx=new Map(),bcOf=new Map(),myInv=new Map(),artMap=new Map(),recent=[],selArt=null,pendingCode=null,linkArt=null,metaRows=[],curPage='',seenOpen=0,live=null,bcArt=null,prof=null,curDraft=null,ST=null,editingId=null,aSort={k:'designation',dir:1},aPos=false;
 const isAdmin=()=>me?.role==='admin';
 const rd=async q=>{const {data,error}=await q;if(error)throw error;return data};
 
@@ -137,12 +138,12 @@ async function loadAll(){
 function render(){renderHist();renderArt();renderCli();cinfo();renderInv();badge();renderDrafts()}
 function go(p){if(!canSee(p))return;if(curPage==='hist'&&p!=='hist'){markSeen();badge()}if(p==='hist')seenOpen=+(localStorage.getItem(seenK())||0);curPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p_'+p));document.querySelectorAll('.nb[data-go]').forEach(x=>x.classList.toggle('on',x.dataset.go===p));if(p==='adm')loadUsers();if(p==='hist')renderHist();if(p==='stat')renderStats()}
 
-function renderArt(){const q=$('as').value,l=articles.filter(a=>match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q));$('ac').textContent=`(${articles.length})`;$('aimp').textContent=impTxt('articles');
+function renderArt(){const l=artList();$('ac').textContent=`(${l.length===articles.length?articles.length:l.length+' / '+articles.length})`;$('aimp').textContent=impTxt('articles');
   $('art').innerHTML=table(['Réf.','Désignation','Stock init.','Prix TTC','#'],l.slice(0,100).map(a=>`<tr><td class="mono">${esc(a.reference)}</td><td><b>${esc(a.designation)}</b>${a.variantes?` <span class="bd">${a.variantes.split(',').length} variantes</span>`:''}${(bcOf.get(a.id)||[]).length?`<br><small style="color:#16a34a">🏷️ Code-barres (${bcOf.get(a.id).length})</small>`:''}</td><td>${+a.stock_initial||0}</td><td class="pr">${fmt(a.prix)}</td><td class="adm nw"><button class="btn s sm" data-act="bcmod" data-id="${a.id}">🏷️</button> ${btns('articles',a.id)}</td></tr>`))+(l.length>100?`<p class="mut">100 premiers résultats sur ${l.length} — affinez la recherche.</p>`:'')}
 function renderCli(){const q=$('cs').value,l=clients.filter(c=>match(cKey(c),q));$('cc').textContent=`(${clients.length})`;$('cimp').textContent=impTxt('clients');
   $('cl').innerHTML=table(['Code','Nom','Matricule fiscal','Régime','Tél.','Adresse','#'],l.slice(0,100).map(c=>`<tr><td class="mono">${esc(c.code)}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.matricule_fiscal)}</td><td>${esc(c.regime)}</td><td>${esc(c.telephone)}</td><td>${esc(c.adresse)}</td><td class="adm nw">${btns('clients',c.id)}</td></tr>`))+(l.length>100?`<p class="mut">100 premiers résultats sur ${l.length}.</p>`:'')}
 function renderHist(){const q=$('hs').value,l=allCmd().filter(c=>match(c.numero+' '+(c.client?.nom||'')+' '+c.commercial,q));
-  $('hist').innerHTML=table(['N°','Client','Commercial','Date','Total',''],l.slice(0,150).map(c=>`<tr><td>${isNew(c)?'<span class="rdot"></span>':''}<b>${esc(c.numero)}</b></td><td>${esc(c.client?.nom)}</td><td>${esc(c.commercial)}</td><td>${dt(c.created_at)}</td><td class="pr">${fmt(c.total)}</td><td class="nw">${canEdit()&&c.numero!=='PROVISOIRE'?`<button class="btn s sm" data-act="cedit" data-id="${c.id}">✏️</button> `:''}<button class="btn s sm" data-act="pdf" data-id="${c.id}">📄</button> <button class="btn s sm" data-act="xls" data-id="${c.id}">📊</button> <button class="btn r sm adm" data-act="del" data-t="commandes" data-id="${c.id}">🗑️</button></td></tr>`))}
+  $('hist').innerHTML=table(['N°','Client','Commercial','Date','Total',''],l.slice(0,150).map(c=>`<tr><td>${isNew(c)?'<span class="rdot"></span>':''}<b>${esc(c.numero)}</b></td><td>${esc(c.client?.nom)}</td><td>${esc(c.commercial)}</td><td>${dt(c.created_at)}</td><td class="pr">${fmt(c.total)}</td><td class="nw">${canEdit()&&c.numero!=='PROVISOIRE'?`<button class="btn s sm" data-act="cedit" data-id="${c.id}">✏️</button> `:''}<button class="btn s sm" data-act="pdf" data-id="${c.id}">📄</button> <button class="btn s sm" data-act="xls" data-id="${c.id}">📊</button> <button class="btn s sm" data-act="ccopy" data-id="${c.id}">📋 Copier</button> <button class="btn r sm adm" data-act="del" data-t="commandes" data-id="${c.id}">🗑️</button></td></tr>`))}
 
 // ── Nouvelle commande ──
 function dd(k){const c=k==='c',q=$(c?'cq':'aq').value,box=$(c?'ddc':'dda');
@@ -248,7 +249,7 @@ function pdf(c){const {jsPDF}=window.jspdf,d=new jsPDF(),W=210,M=12,X=[M,48,118,
   d.save(fname(c,'pdf'))}
 
 // ── Événements (aucun onclick inline : plus de bug avec les apostrophes) ──
-const A={xcli:exportCli,cedit,ecancel:()=>{if(curDraft){setD(getD().filter(x=>x.id!==curDraft));curDraft=null}editingId=null;panier=[];selClient=null;$('notes').value='';ebn();cinfo()},pnote,dsave,dopen:d=>dopen(d.id),ddel:d=>{if(confirm('Supprimer ce brouillon ?')){setD(getD().filter(x=>x.id!==d.id));if(curDraft===d.id)curDraft=null}},stuser,xnc,bcmod:d=>bcmod(d.id),bcx:d=>{if(d.id&&d.id!=='null')document.querySelector(`[data-bcid="${d.id}"]`)?.closest('.vr').toggleAttribute('data-del')},bcscan2:()=>{linkArt=bcArt;openScan('link')},isel_x:()=>{selArt=null;renderSel()},ireset,ubackup,urestore:()=>$('fb').click(),cscan:()=>openScan('cmd'),ascan:()=>openScan('afind'),bcscan:d=>{linkArt=artMap.get(d.id);openScan('link')},xbc:exportBc,uadd,uname,upass,udel,ureset,scan:()=>openScan('find'),scanlink:()=>{linkArt=selArt;openScan('link')},scanx:closeScan,torch,cam:camNext,calc,isave,pickI,pcx:()=>{pendingCode=null;banner()},bcdel,xinv:()=>exportInv(false),xall:()=>exportInv(true),logout:async()=>{if((getQ().length||getQ2().length)&&!confirm('Des commandes ne sont pas encore envoyées. Quitter quand même ?'))return;localStorage.removeItem('bcme');await idb('readwrite','cat',null).catch(()=>{});try{await sb.auth.signOut()}catch{}location.reload()},refresh:async()=>{await flushQ();await flushQ2();await loadAll();toast('Actualisé')},close:closeModal,
+const A={adir:()=>{aSort.dir*=-1;renderArt();artBtns()},apos:()=>{aPos=!aPos;renderArt();artBtns()},xafil,ccopy,xsc,xcli:exportCli,cedit,ecancel:()=>{if(curDraft){setD(getD().filter(x=>x.id!==curDraft));curDraft=null}editingId=null;panier=[];selClient=null;$('notes').value='';ebn();cinfo()},pnote,dsave,dopen:d=>dopen(d.id),ddel:d=>{if(confirm('Supprimer ce brouillon ?')){setD(getD().filter(x=>x.id!==d.id));if(curDraft===d.id)curDraft=null}},stuser,xnc,bcmod:d=>bcmod(d.id),bcx:d=>{if(d.id&&d.id!=='null')document.querySelector(`[data-bcid="${d.id}"]`)?.closest('.vr').toggleAttribute('data-del')},bcscan2:()=>{linkArt=bcArt;openScan('link')},isel_x:()=>{selArt=null;renderSel()},ireset,ubackup,urestore:()=>$('fb').click(),cscan:()=>openScan('cmd'),ascan:()=>openScan('afind'),bcscan:d=>{linkArt=artMap.get(d.id);openScan('link')},xbc:exportBc,uadd,uname,upass,udel,ureset,scan:()=>openScan('find'),scanlink:()=>{linkArt=selArt;openScan('link')},scanx:closeScan,torch,cam:camNext,calc,isave,pickI,pcx:()=>{pendingCode=null;banner()},bcdel,xinv:()=>exportInv(false),xall:()=>exportInv(true),logout:async()=>{if((getQ().length||getQ2().length)&&!confirm('Des commandes ne sont pas encore envoyées. Quitter quand même ?'))return;localStorage.removeItem('bcme');await idb('readwrite','cat',null).catch(()=>{});try{await sb.auth.signOut()}catch{}location.reload()},refresh:async()=>{await flushQ();await flushQ2();await loadAll();toast('Actualisé')},close:closeModal,
   pickC:d=>{selClient=clients.find(c=>c.id===d.id);$('cq').value='';$('ddc').hidden=true;cinfo()},clr:()=>{selClient=null;cinfo()},pickA,
   inc:d=>{panier[d.i].qte++;cart()},dec:d=>{if(--panier[d.i].qte<1)panier.splice(d.i,1);cart()},rm:d=>{panier.splice(d.i,1);cart()},valider,
   edit:d=>formModal(d.t,(d.t==='articles'?articles:clients).find(x=>x.id===d.id)),add:d=>formModal(d.t),del:d=>del(d.t,d.id),delAll:d=>delAll(d.t),
@@ -257,6 +258,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.dd-wrap'))document.
   const kk=e.target.closest('[data-k]');if(kk)return ckey(kk.dataset.k);const t=e.target.closest('[data-go],[data-act]');if(!t)return;if(t.dataset.go)return go(t.dataset.go);A[t.dataset.act]?.(t.dataset)});
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.role){try{await adm({action:'role',id:t.dataset.role,role:t.value});toast('Rôle modifié')}catch(x){toast(x.message,1)}loadUsers()}
+  if(t.id==='asel'){aSort.k=t.value;renderArt()}
   if(t.dataset.perm){const u=users.find(x=>x.id===t.dataset.perm),cur=new Set(u.onglets||DEF);t.checked?cur.add(t.dataset.tab):cur.delete(t.dataset.tab);
     if(![...cur].some(k=>k!=='edit')){t.checked=true;return toast('Au moins un onglet doit rester visible',1)}
     const arr=TABS.map(x=>x[0]).filter(k=>cur.has(k));try{await rd(sb.from('profiles').update({onglets:arr}).eq('id',u.id));u.onglets=arr;toast('Accès mis à jour')}catch(x){toast(x.message,1);t.checked=!t.checked}}
@@ -317,8 +319,8 @@ async function exportInv(all){const q=new Map();
   myInv.forEach((v,k)=>q.set(k,(q.get(k)||0)+v));
   const l=[...q].map(([id,n])=>[artMap.get(id),n]).filter(x=>x[0]&&x[1]>0).sort((a,b)=>String(a[0].reference).localeCompare(String(b[0].reference)));
   if(!l.length)return toast('Rien à exporter',1);
-  const mx=Math.max(1,...l.map(([a])=>(bcOf.get(a.id)||[]).length)),wb=XLSX.utils.book_new(),d=new Date().toISOString().slice(0,10),nm=(me.nom||'utilisateur').replace(/[\\\/:*?<>|\[\]"]/g,'');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Quantité',...Array.from({length:mx},(_,i)=>'Code-barres '+(i+1))],...l.map(([a,n])=>[a.reference,a.designation,n,...(bcOf.get(a.id)||[])])]),all?'Total':nm.slice(0,31)||'Inventaire');
+  const wb=XLSX.utils.book_new(),d=new Date().toISOString().slice(0,10),nm=(me.nom||'utilisateur').replace(/[\\\/:*?<>|\[\]"]/g,'');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Quantité'],...l.map(([a,n])=>[a.reference,a.designation,n])]),all?'Total':nm.slice(0,31)||'Inventaire');
   if(all){try{const P=new Map((await rd(sb.from('profiles').select('id,nom'))).map(p=>[p.id,p.nom])),us=[...new Set([...invRows.map(r=>r.user_id),me.id])],pu=new Map();
     invRows.filter(r=>r.user_id!==me.id).forEach(r=>pu.set(r.user_id+'|'+r.article_id,Number(r.qte)));myInv.forEach((v,k)=>pu.set(me.id+'|'+k,v));
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation',...us.map(u=>P.get(u)||u.slice(0,6))],...l.map(([a])=>[a.reference,a.designation,...us.map(u=>pu.get(u+'|'+a.id)??'')])]),'Par utilisateur')}catch{}}
@@ -352,18 +354,19 @@ async function startCam(){stopCam();
 function camNext(){if(camList.length<2)return;camIdx=(camIdx+1)%camList.length;localStorage.setItem('bccam',camList[camIdx].deviceId);startCam().catch(e=>toast(e.message,1))}
 function torch(){torchOn=!torchOn;stream?.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>toast('Torche non disponible',1))}
 async function loop(){const my=++lid,v=$('sv');scanOn=true;let bd=null;
-  if('BarcodeDetector' in window){try{bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']})}catch{bd=null}}
-  let R=null;if(window.ZXing){const H=new Map();H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.QR_CODE]);H.set(ZXing.DecodeHintType.TRY_HARDER,true);R=new ZXing.MultiFormatReader();R.setHints(H)}
-  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  if('BarcodeDetector' in window){try{bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code']})}catch{try{bd=new BarcodeDetector()}catch{bd=null}}}
+  let R=null;if(window.ZXing){const H=new Map();H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.CODABAR,ZXing.BarcodeFormat.QR_CODE]);H.set(ZXing.DecodeHintType.TRY_HARDER,true);R=new ZXing.MultiFormatReader();R.setHints(H)}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),SCW=[640,900,480];let si=0;
   if(!bd&&!R)$('sh').textContent='Lecteur indisponible (bibliothèque non chargée)';
   while(scanOn&&my===lid){await new Promise(r=>setTimeout(r,bd?120:180));if(v.readyState<2||!v.videoWidth)continue;
     try{let c=null;
       if(bd){c=(await bd.detect(v))[0]?.rawValue}
-      else if(R){// zone centrale (cadre vert) : 80 % de largeur, 45 % de hauteur, agrandie x2
+      else if(R){// zone du cadre (iPhone) ou image entière, réduite : les gros codes imprimés sur carton se lisent mieux en petit
         const w=v.videoWidth,h=v.videoHeight,sw=IOS?Math.round(w*.8):w,sh=IOS?Math.round(h*.45):h,sx=IOS?Math.round((w-sw)/2):0,sy=IOS?Math.round((h-sh)/2):0;
-        const z=IOS?2:1;cv.width=sw*z;cv.height=sh*z;cx.imageSmoothingEnabled=false;cx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
-        const id=cx.getImageData(0,0,cv.width,cv.height),src=new ZXing.RGBLuminanceSource(new Uint8ClampedArray(id.data.buffer),cv.width,cv.height);
-        try{c=R.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src))).getText()}catch(e){if(!(e instanceof ZXing.NotFoundException||e?.name==='NotFoundException'))throw e}finally{R.reset()}}
+        const tw=Math.min(sw,SCW[si++%SCW.length]),th=Math.max(1,Math.round(sh*tw/sw));
+        cv.width=tw;cv.height=th;cx.drawImage(v,sx,sy,sw,sh,0,0,tw,th);
+        const d=cx.getImageData(0,0,tw,th).data,g=new Uint8ClampedArray(tw*th);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
+        try{c=R.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,tw,th)))).getText()}catch{}finally{R.reset()}}
       if(c&&scanOn&&my===lid){navigator.vibrate?.(60);closeScan();handleCode(String(c).trim())}}catch{}}}
 function handleCode(c){const id=bcIdx.get(c);
   if(scanMode==='link'){const a=linkArt;if(!a)return;if(id===a.id)return toast('Ce code est déjà sur cet article');
@@ -413,7 +416,7 @@ async function renderStats(){
   const big=[...T].map(([id,q])=>{const a=artMap.get(id);return a&&[a,q,r3(q-(+a.stock_initial||0))]}).filter(x=>x&&x[2]).sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,10);
   ST={U,T,nm,nc};
   const rows=[...U].map(([id,m])=>[id,m.size,[...m.values()].reduce((s,q)=>s+q,0)]).sort((a,b)=>b[1]-a[1]);
-  $('st_a').innerHTML=`<div class="card"><h3>📊 Inventaire : vue d’ensemble</h3><div class="kg">${kpi(pct(done/N*100),'du catalogue compté')}${kpi(done+' / '+articles.length,'articles comptés')}${kpi(nc.length,'articles non comptés')}${kpi(ncS,'non comptés avec un stock initial')}${kpi(multi,'comptés par plusieurs utilisateurs')}${kpi(fmt(val),'valeur comptée (prix TTC)')}</div>${barH(done/N*100)}</div>
+  $('st_a').innerHTML=`<div class="card"><h3>📊 Inventaire : vue d’ensemble</h3><div class="kg">${kpi(pct(done/N*100),'du catalogue compté')}${kpi(done+' / '+articles.length,'articles comptés')}${kpi(nc.length,'articles non comptés')}${kpi(ncS,'non comptés avec un stock initial')}${kpi(multi,'comptés par plusieurs utilisateurs')}${kpi(fmt(val),'valeur comptée (prix TTC)')}</div>${barH(done/N*100)}<div class="bar" style="margin-top:10px"><button class="btn s sm" data-act="xsc">📥 Exporter stock initial / stock compté / écart</button></div></div>
   <div class="card"><h3>👥 Avancement par utilisateur</h3>${table(['Utilisateur','Articles comptés','% du catalogue','','Quantités'],rows.map(([id,n,q])=>`<tr data-act="stuser" data-id="${id}" style="cursor:pointer"><td><b>${esc(nm(id))}</b></td><td>${n}</td><td class="pr">${pct(n/N*100)}</td><td style="min-width:90px">${barH(n/N*100)}</td><td>${r3(q)}</td></tr>`))}<p class="mut">Touchez une ligne pour voir les articles comptés par cet utilisateur et leurs quantités.</p></div>`;
   const oc=commandes,cd=c=>new Date(c.created_at).getTime(),now=new Date(),td=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),mo=new Date(now.getFullYear(),now.getMonth(),1).getTime();
   const ca=oc.reduce((s,c)=>s+Number(c.total||0),0),byC=new Map(),byK=new Map(),byA=new Map();
@@ -481,6 +484,22 @@ async function onBackupFile(f){let b;try{b=JSON.parse(await f.text())}catch{retu
     try{await flushQ();await flushQ2();dl('Securite-avant-restauration-'+new Date().toISOString().slice(0,10)+'.json',await getBackup());
       const {error}=await sb.rpc('restore_backup',{p:b});if(error)throw new Error(error.message);closeModal();toast('Restauration terminée');await loadAll()}catch(e){toast(e.message,1)}},'Restaurer')}
 function focusQty(id){const i=panier.findIndex(p=>p.id===id);setTimeout(()=>{const q=document.querySelector(`[data-q="${i}"]`);if(q){q.focus();q.select()}},80)}
+// ══ Articles : tri, stock positif, export « À commander » ══
+function artList(){const q=$('as').value,k=aSort.k;
+  const l=articles.filter(a=>(!aPos||(+a.stock_initial||0)>0)&&match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q));
+  return l.sort((a,b)=>(k==='reference'||k==='designation'?String(a[k]||'').localeCompare(String(b[k]||''),'fr',{numeric:true}):(+a[k]||0)-(+b[k]||0))*aSort.dir)}
+function artBtns(){$('adir').textContent=aSort.dir>0?'↑ Croissant':'↓ Décroissant';$('apos').className='btn sm '+(aPos?'g':'s');$('apos').textContent=aPos?'✓ Stock positif':'📦 Stock positif'}
+function xafil(){const l=artList(),q=$('as').value.trim();if(!l.length)return toast('Aucun article affiché',1);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Stock initial','A commander'],...l.map(a=>[a.reference||'',a.designation,+a.stock_initial||0,''])]),'A commander');
+  XLSX.writeFile(wb,'A-commander'+(q?'_'+q.replace(/[^\w-]+/g,'-').slice(0,20):'')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');toast(l.length+' article(s) exporté(s)')}
+// ══ Statistiques : stock initial / compté / écart ══
+function xsc(){if(!ST)return;const l=[...articles].sort((a,b)=>String(a.reference||'').localeCompare(String(b.reference||''),'fr',{numeric:true})),wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Stock initial','Stock compté','Écart'],...l.map(a=>{const s=+a.stock_initial||0,c=r3(ST.T.get(a.id)||0);return [a.reference||'',a.designation,s,c,r3(c-s)]})]),'Stock vs inventaire');
+  XLSX.writeFile(wb,'Stock-initial-compte-ecart-'+new Date().toISOString().slice(0,10)+'.xlsx')}
+// ══ Historique : copier les articles et quantités d'une commande (même disposition que l'Excel : référence puis quantité) ══
+async function ccopy(d){const o=allCmd().find(c=>c.id===d.id);if(!o)return;const L=o.lignes||[],txt=L.map(l=>(l.reference||l.designation)+'\n'+l.qte).join('\n');
+  try{await navigator.clipboard.writeText(txt)}catch{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove()}
+  toast('📋 '+L.length+' article(s) copié(s) avec leur quantité')}
 // ══ Export des clients (admin) : mêmes colonnes que l’import, donc réimportable ══
 function exportCli(){if(!isAdmin())return;if(!clients.length)return toast('Aucun client à exporter',1);
   const wb=XLSX.utils.book_new();
