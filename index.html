@@ -45,6 +45,7 @@ select{padding:7px;border:1.5px solid #e0e5ea;border-radius:8px;font:inherit;fon
 input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-decoration:line-through;opacity:.4}
 .kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}.k{background:#f8f9fa;border-radius:10px;padding:10px}.k b{display:block;font-size:19px}.k small{color:#789;font-size:11px}
 .bar0{background:#e5e7eb;border-radius:6px;height:9px;overflow:hidden}.bar0 i{display:block;height:9px;background:#2ecc71}
+.di.sel{background:#dcfce7}
 </style></head><body>
 
 <div id="login"><div class="card"><h3>🛒 Bon de commande — Connexion</h3>
@@ -267,7 +268,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='fb'&&t.files[0]){await onBackupFile(t.files[0]);t.value=''}
   if(t.id==='fi'&&t.files[0]){try{await importFile(t.dataset.t,t.files[0])}catch(x){toast('Import : '+x.message,1)}t.value=''}});
 $('mok').onclick=async()=>{$('mok').disabled=true;try{await okFn()}finally{$('mok').disabled=false}};
-$('ov').onclick=e=>{if(e.target===$('ov'))closeModal()};addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeScan()}if(e.key==='Enter'){if(e.target.id==='iqte')isave();if(e.target.id==='iq'){const id=bcIdx.get(e.target.value.trim());if(id)pickI({id})}if(e.target.id==='aq'){const id=bcIdx.get(e.target.value.trim());if(id)pickA({id})}if(e.target.dataset.q!==undefined){e.target.blur();$('aq').focus()}}});
+$('ov').onclick=e=>{if(e.target===$('ov'))closeModal()};addEventListener('keydown',e=>{if(ddNav(e))return;if(e.key==='Escape'){closeModal();closeScan()}if(e.key==='Enter'){if(e.target.id==='iqte')isave();if(e.target.id==='iq'){const id=bcIdx.get(e.target.value.trim());if(id)pickI({id});else ddFirst(e)}if(e.target.id==='aq'){const id=bcIdx.get(e.target.value.trim());if(id)pickA({id});else ddFirst(e)}if(e.target.id==='cq')ddFirst(e);if(e.target.dataset.q!==undefined){e.target.blur();$('aq').focus()}}});
 $('hs').oninput=renderHist;$('as').oninput=renderArt;$('cs').oninput=renderCli;
 $('cq').oninput=$('cq').onfocus=()=>dd('c');$('aq').oninput=$('aq').onfocus=()=>dd('a');
 // ══ Inventaire ══
@@ -485,12 +486,24 @@ async function onBackupFile(f){let b;try{b=JSON.parse(await f.text())}catch{retu
     try{await flushQ();await flushQ2();dl('Securite-avant-restauration-'+new Date().toISOString().slice(0,10)+'.json',await getBackup());
       const {error}=await sb.rpc('restore_backup',{p:b});if(error)throw new Error(error.message);closeModal();toast('Restauration terminée');await loadAll()}catch(e){toast(e.message,1)}},'Restaurer')}
 function focusQty(id){const i=panier.findIndex(p=>p.id===id);setTimeout(()=>{const q=document.querySelector(`[data-q="${i}"]`);if(q){q.focus();q.select()}},80)}
+// ══ Clavier (PC) : ↓ ↑ pour parcourir la liste, Entrée pour choisir ══
+const DDM={cq:'ddc',aq:'dda',iq:'ddi'};
+function ddItems(box){return [...box.querySelectorAll('.di[data-act]')]}
+function ddNav(e){const b=DDM[e.target.id];if(!b)return false;const box=$(b);
+  if(e.key==='Escape'){box.hidden=true;return false}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(box.hidden&&e.target.oninput)e.target.oninput();const L=ddItems(box);if(!L.length)return true;
+    let i=+box.dataset.i;if(isNaN(i))i=-1;i=Math.min(L.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)));
+    L.forEach((x,j)=>x.classList.toggle('sel',j===i));L[i].scrollIntoView({block:'nearest'});box.dataset.i=i;e.preventDefault();return true}
+  if(e.key==='Enter'&&!box.hidden){const L=ddItems(box),i=+box.dataset.i;if(i>=0&&L[i]){e.preventDefault();L[i].click();return true}}
+  return false}
+function ddFirst(e){const box=$(DDM[e.target.id]),it=box&&!box.hidden&&ddItems(box)[0];if(it&&e.target.value.trim()){e.preventDefault();it.click()}}
+document.addEventListener('input',e=>{const b=DDM[e.target.id];if(b)$(b).dataset.i=-1});
 // ══ Articles : tri, stock positif, export « À commander » ══
 function artList(){const q=$('as').value,k=aSort.k;
-  const q3=norm(q).trim().slice(0,3);
-  const l=articles.filter(a=>(!aPos||(+a.stock_initial||0)>0)&&(aCF?(!q3||norm(a.reference).slice(0,3).startsWith(q3)):match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q)));
+  const qq=norm(q).replace(/[^a-z0-9]/g,''),ql=(qq.match(/^[a-z]+/)||[''])[0].slice(0,3),qd=qq.replace(/[a-z]/g,'').slice(0,3);
+  const l=articles.filter(a=>(!aPos||(+a.stock_initial||0)>0)&&(aCF?(!qq||(m=>m&&m[1].startsWith(ql)&&m[2].startsWith(qd))(norm(a.reference).match(/^([a-z]{3})(\d{3})/))):match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q)));
   return l.sort((a,b)=>(k==='reference'||k==='designation'?String(a[k]||'').localeCompare(String(b[k]||''),'fr',{numeric:true}):(+a[k]||0)-(+b[k]||0))*aSort.dir)}
-function artBtns(){$('adir').textContent=aSort.dir>0?'↑ Croissant':'↓ Décroissant';$('apos').className='btn sm '+(aPos?'g':'s');$('apos').textContent=aPos?'✓ Stock positif':'📦 Stock positif';$('acf').className='btn sm '+(aCF?'g':'s');$('acf').textContent=aCF?'✓ Code.F':'Code.F';$('as').placeholder=aCF?'Code famille : 3 premiers caractères de la référence…':'🔍 Réf. ou désignation…'}
+function artBtns(){$('adir').textContent=aSort.dir>0?'↑ Croissant':'↓ Décroissant';$('apos').className='btn sm '+(aPos?'g':'s');$('apos').textContent=aPos?'✓ Stock positif':'📦 Stock positif';$('acf').className='btn sm '+(aCF?'g':'s');$('acf').textContent=aCF?'✓ Code.F':'Code.F';$('as').placeholder=aCF?'Code famille : 3 premiers chiffres de la référence (ex. 022)…':'🔍 Réf. ou désignation…'}
 function xafil(){const l=artList(),q=$('as').value.trim();if(!l.length)return toast('Aucun article affiché',1);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Stock initial','A commander'],...l.map(a=>[a.reference||'',a.designation,+a.stock_initial||0,''])]),'A commander');
   XLSX.writeFile(wb,'A-commander'+(q?'_'+q.replace(/[^\w-]+/g,'-').slice(0,20):'')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');toast(l.length+' article(s) exporté(s)')}
