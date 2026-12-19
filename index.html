@@ -70,7 +70,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 <div id="p_hist" class="page"><div class="card"><div class="bar"><h3>📋 Historique</h3><input id="hs" placeholder="🔍 N°, client, commercial…" style="width:200px"><button class="btn r2 sm adm" data-act="delAll" data-t="commandes">🗑️ Tout supprimer</button></div><div id="hist"></div></div></div>
 
 <div id="p_art" class="page"><div class="card"><div class="bar"><h3>📦 Articles <small id="ac"></small></h3><input id="as" placeholder="🔍 Réf. ou désignation…" style="width:200px">
-<button class="btn g sm" data-act="ascan">📷</button><button class="btn s sm adm" data-act="xbc">📥 Codes-barres</button><button class="btn s sm adm" data-act="imp" data-t="articles">📥 Importer</button><button class="btn g sm adm" data-act="add" data-t="articles">➕ Nouveau</button></div><div class="bar" style="margin:0 0 8px"><select id="asel"><option value="designation">Trier : Désignation</option><option value="reference">Trier : Référence</option><option value="stock_initial">Trier : Stock init.</option><option value="prix">Trier : Prix</option><option value="indice">Trier : Indice</option></select><button id="adir" class="btn s sm" data-act="adir">↑ Croissant</button><button id="apos" class="btn s sm" data-act="apos">📦 Stock positif</button><button id="acf" class="btn s sm" data-act="acf">Code.F</button><button class="btn s sm" data-act="xafil">📥 Exporter l’affichage (À commander)</button></div>
+<button class="btn g sm" data-act="ascan">📷</button><button class="btn s sm adm" data-act="xbc">📥 Codes-barres</button><button class="btn s sm adm" data-act="imp" data-t="articles">📥 Importer</button><button class="btn s sm adm" data-act="imp" data-t="indvar">📥 Import indices/variantes</button><button class="btn s sm adm" data-act="xiv">📤 Export indices/variantes</button><button class="btn g sm adm" data-act="add" data-t="articles">➕ Nouveau</button></div><div class="bar" style="margin:0 0 8px"><select id="asel"><option value="reference">Trier : Référence</option><option value="designation">Trier : Désignation</option><option value="stock_initial">Trier : Stock init.</option><option value="prix">Trier : Prix</option></select><button id="adir" class="btn s sm" data-act="adir">↑ Croissant</button><button id="apos" class="btn s sm" data-act="apos">📦 Stock positif</button><button id="acf" class="btn s sm" data-act="acf">Code.F</button><button class="btn s sm" data-act="xafil">📥 Exporter l’affichage (À commander)</button></div>
 <div id="aimp" class="mut"></div><div id="art"></div>
 <div class="adm" style="margin-top:12px"><button class="btn r2 sm" data-act="delAll" data-t="articles">🗑️ Supprimer tous les articles</button></div></div></div>
 
@@ -81,7 +81,8 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 <div id="p_stat" class="page"><div id="st_a"></div><div class="card"><h3>🔎 Voir un article compté</h3><input id="sq" placeholder="Nom, référence ou code-barres d’un article compté…" autocomplete="off"><div id="sres"></div></div><div id="st_b"></div></div>
 <div id="p_adm" class="page"><div class="card"><div class="bar"><h3>👥 Utilisateurs</h3><button class="btn g sm" data-act="uadd">➕ Nouvel utilisateur</button></div><div id="ulist"></div></div>
 <div class="card"><h3>🔢 Classement des articles par indice</h3><p class="mut">Quand l’option est active, les articles d’un bon de commande sont classés selon leur <b>indice</b> (fiche article) : tous les indices 1 d’abord, puis les 2, etc. Les articles sans indice passent à la fin. Cela s’applique au PDF, à l’Excel et à « Copier ».</p><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tri_indice"><b>Activer le classement par indice</b></label></div>
-<div class="card"><h3>🔐 Onglets visibles par utilisateur</h3><p class="mut">Cochez les onglets que chaque utilisateur peut voir (les administrateurs voient tout). Le changement s’applique à sa prochaine synchronisation. Il masque l’affichage ; la protection des données reste assurée par les rôles de la base.</p><div id="uperm"></div></div>
+<div class="card"><h3>🖨️ Police du bon de commande (PDF)</h3><p class="mut">Police et taille (en points) utilisées dans le PDF et le PDF simple pour l’article (désignation), les variantes et la quantité. La référence et les prix gardent leur style habituel.</p><div id="pdfcfg"></div><div class="bar"><button class="btn s sm" data-act="pdfreset">↺ Valeurs d’origine</button></div></div>
+<div class="card"><h3>🔐 Onglets visibles par utilisateur</h3><p class="mut">Cochez les onglets que chaque utilisateur peut voir (les administrateurs voient tout). La colonne <b>Indice</b> de la liste des Articles est masquée par défaut : cochez-la pour l’afficher, y compris pour vous (ligne admin). Le changement s’applique à sa prochaine synchronisation. Il masque l’affichage ; la protection des données reste assurée par les rôles de la base.</p><div id="uperm"></div></div>
 <div class="card"><h3>💾 Sauvegarde et restauration</h3><p class="mut">Sauvegarde : télécharge un fichier avec tous les articles, clients, commandes, codes-barres et inventaires (sans les comptes ni les mots de passe). Restauration : remplace les données actuelles par celles d’un fichier de sauvegarde.</p><div class="bar"><button class="btn g sm" data-act="ubackup">💾 Sauvegarder toutes les données</button><button class="btn s sm" data-act="urestore">♻️ Restaurer une sauvegarde</button></div><input type="file" id="fb" accept=".json,application/json" hidden></div>
 <div class="card"><h3>🧹 Remise à zéro des inventaires</h3><p class="mut">Efface les comptages de tous les utilisateurs et de l’admin. Action définitive : exporte le total avant.</p><div class="bar"><button class="btn s sm" data-act="xall">📥 Exporter le total</button><button class="btn r2 sm" data-act="ureset">🗑️ Tout remettre à zéro</button></div></div></div>
 <div id="p_cli" class="page"><div class="card"><div class="bar"><h3>👥 Clients <small id="cc"></small></h3><input id="cs" placeholder="🔍 Nom, matricule, téléphone…" style="width:210px">
@@ -105,7 +106,7 @@ const cKey=c=>[c.code,c.nom,c.matricule_fiscal,String(c.matricule_fiscal||'').re
 const match=(t,q)=>{t=norm(t);return norm(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w))};
 const r3=n=>Math.round(Number(n||0)*1000)/1000, fmt=n=>r3(n).toFixed(3).replace('.',',')+' DT';
 const dt=s=>new Date(s).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
-let me=null,clients=[],articles=[],commandes=[],panier=[],selClient=null,okFn,codes=[],invRows=[],bcIdx=new Map(),bcOf=new Map(),myInv=new Map(),artMap=new Map(),recent=[],selArt=null,pendingCode=null,linkArt=null,metaRows=[],curPage='',seenOpen=0,live=null,bcArt=null,prof=null,curDraft=null,ST=null,editingId=null,aSort={k:'designation',dir:1},aPos=false,aCF=false;
+let me=null,clients=[],articles=[],commandes=[],panier=[],selClient=null,okFn,codes=[],invRows=[],bcIdx=new Map(),bcOf=new Map(),myInv=new Map(),artMap=new Map(),recent=[],selArt=null,pendingCode=null,linkArt=null,metaRows=[],curPage='',seenOpen=0,live=null,bcArt=null,prof=null,curDraft=null,ST=null,editingId=null,aSort={k:'reference',dir:1},aPos=false,aCF=false;
 const isAdmin=()=>me?.role==='admin';
 const rd=async q=>{const {data,error}=await q;if(error)throw error;return data};
 
@@ -140,8 +141,8 @@ async function loadAll(){
 function render(){renderHist();renderArt();renderCli();cinfo();renderInv();badge();renderDrafts();renderReg()}
 function go(p){if(!canSee(p))return;if(curPage==='hist'&&p!=='hist'){markSeen();badge()}if(p==='hist')seenOpen=+(localStorage.getItem(seenK())||0);curPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p_'+p));document.querySelectorAll('.nb[data-go]').forEach(x=>x.classList.toggle('on',x.dataset.go===p));if(p==='adm')loadUsers();if(p==='hist')renderHist();if(p==='stat')renderStats()}
 
-function renderArt(){const l=artList();$('ac').textContent=`(${l.length===articles.length?articles.length:l.length+' / '+articles.length})`;$('aimp').textContent=impTxt('articles');
-  $('art').innerHTML=table(['Réf.','Désignation','Indice','Stock init.','Prix TTC','#'],l.slice(0,100).map(a=>`<tr><td class="mono">${esc(a.reference)}</td><td><b>${esc(a.designation)}</b>${a.variantes?` <span class="bd">${a.variantes.split(',').length} variantes</span>`:''}${(bcOf.get(a.id)||[]).length?`<br><small style="color:#16a34a">🏷️ Code-barres (${bcOf.get(a.id).length})</small>`:''}</td><td>${a.indice??''}</td><td>${+a.stock_initial||0}</td><td class="pr">${fmt(a.prix)}</td><td class="adm nw"><button class="btn s sm" data-act="bcmod" data-id="${a.id}">🏷️</button> ${btns('articles',a.id)}</td></tr>`))+(l.length>100?`<p class="mut">100 premiers résultats sur ${l.length} — affinez la recherche.</p>`:'')}
+function renderArt(){artSel();const l=artList(),I=showIdx();$('ac').textContent=`(${l.length===articles.length?articles.length:l.length+' / '+articles.length})`;$('aimp').textContent=impTxt('articles');
+  $('art').innerHTML=table(['Réf.','Désignation',...(I?['Indice']:[]),'Stock init.','Prix TTC','#'],l.slice(0,100).map(a=>`<tr><td class="mono">${esc(a.reference)}</td><td><b>${esc(a.designation)}</b>${a.variantes?` <span class="bd">${a.variantes.split(',').length} variantes</span>`:''}${(bcOf.get(a.id)||[]).length?`<br><small style="color:#16a34a">🏷️ Code-barres (${bcOf.get(a.id).length})</small>`:''}</td>${I?`<td>${a.indice??''}</td>`:''}<td>${+a.stock_initial||0}</td><td class="pr">${fmt(a.prix)}</td><td class="adm nw"><button class="btn s sm" data-act="bcmod" data-id="${a.id}">🏷️</button> ${btns('articles',a.id)}</td></tr>`))+(l.length>100?`<p class="mut">100 premiers résultats sur ${l.length} — affinez la recherche.</p>`:'')}
 function renderCli(){const q=$('cs').value,l=clients.filter(c=>match(cKey(c),q));$('cc').textContent=`(${clients.length})`;$('cimp').textContent=impTxt('clients');
   $('cl').innerHTML=table(['Code','Nom','Matricule fiscal','Régime','Tél.','Adresse','#'],l.slice(0,100).map(c=>`<tr><td class="mono">${esc(c.code)}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.matricule_fiscal)}</td><td>${esc(c.regime)}</td><td>${esc(c.telephone)}</td><td>${esc(c.adresse)}</td><td class="adm nw">${btns('clients',c.id)}</td></tr>`))+(l.length>100?`<p class="mut">100 premiers résultats sur ${l.length}.</p>`:'')}
 function renderHist(){const q=$('hs').value,l=allCmd().filter(c=>match(c.numero+' '+(c.client?.nom||'')+' '+c.commercial,q));
@@ -221,7 +222,8 @@ function fname(c,ext,suf=''){const n=String(c.client?.nom||'Client').replace(/[\
 function xls(c){const h=[['BON DE COMMANDE : '+c.numero],['Client : '+(c.client?.nom||'')],['Date : '+dt(c.created_at)],['Commercial : '+c.commercial],['']],rows=l=>l.flatMap(x=>[[x.reference||''],[x.qte]]),wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([...h,...rows(sortedLines(c))]),'BC');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([...h,...rows(sortedLines(c).reverse())]),'BC inversé');XLSX.writeFile(wb,fname(c,'xlsx'))}
-function pdf(c,simple){const {jsPDF}=window.jspdf,d=new jsPDF(),W=210,M=12,FS=9.5,FS2=8,LH=4.4,LH2=3.8;
+function pdf(c,simple){const {jsPDF}=window.jspdf,d=new jsPDF(),W=210,M=12,P=pdfCfg(),FS=P.art.s,FS2=P.var.s,FSQ=P.qte.s,LH=FS*.463,LH2=FS2*.475;
+  const sf=k=>{const [fa,st]=P[k].f.split(':');d.setFont(fa,st).setFontSize(P[k].s)};
   const X=simple?[M,50,176]:[M,48,118,134,160],DW=simple?120:66,HD=simple?['Référence','Désignation','Qté']:['Référence','Désignation','Qté','Prix TTC','Total TTC'];let y;d.setLineHeightFactor(1.3);
   const wrapC=(s,w)=>{const o=[];let l='';for(const ch of s){if(d.getTextWidth(l+ch)>w){const i=l.lastIndexOf('+');if(i>0){o.push(l.slice(0,i+1));l=l.slice(i+1)+ch}else{o.push(l);l=ch}}else l+=ch}if(l)o.push(l);return o};
   const head=()=>{d.setFillColor(180,220,190).rect(M,y,W-2*M,8,'F');d.setFont('helvetica','bold').setFontSize(9).setTextColor(30,60,40);HD.forEach((h,i)=>d.text(h,X[i]+1,y+5.6));y+=8};
@@ -232,15 +234,16 @@ function pdf(c,simple){const {jsPDF}=window.jspdf,d=new jsPDF(),W=210,M=12,FS=9.
   const cl=d.splitTextToSize('CLIENT : '+[k.code&&`[${k.code}]`,k.nom,k.matricule_fiscal&&'MF : '+k.matricule_fiscal,k.telephone&&'Tél : '+k.telephone,k.adresse].filter(Boolean).join('   '),W-2*M-4);
   const cy=c.modifie_par?39:33;d.text(cl,M+2,cy);y=cy+cl.length*4.6+3;head();
   sortedLines(c).forEach((l,i)=>{
-    d.setFont('helvetica','normal').setFontSize(FS);const a=d.splitTextToSize(l.designation,DW);
-    d.setFont('helvetica','italic').setFontSize(FS2);const b=l.detail?d.splitTextToSize(l.detail,DW):[],nt=l.note?wrapC(l.note,DW):[];
-    const h=Math.max(7,a.length*LH+(b.length+nt.length)*LH2+3);
+    sf('art');const a=d.splitTextToSize(l.designation,DW);
+    sf('var');const b=l.detail?d.splitTextToSize(l.detail,DW):[],nt=l.note?wrapC(l.note,DW):[];
+    const top=1.5+Math.max(FS,FSQ)*.348,h=Math.max(7,a.length*LH+(b.length+nt.length)*LH2+3+Math.max(0,top-4.8));
     if(y+h>268){d.addPage();y=12;head()}
     if(i%2===0)d.setFillColor(245,252,247).rect(M,y,W-2*M,h,'F');
-    d.setFont('helvetica','normal').setFontSize(FS).setTextColor(30);const by=y+4.8;
-    d.text(String(l.reference||'').slice(0,16),X[0]+1,by).text(a,X[1]+1,by).text(String(l.qte),X[2]+1,by);
+    d.setTextColor(30);const by=y+top;
+    d.setFont('helvetica','normal').setFontSize(9.5);d.text(String(l.reference||'').slice(0,16),X[0]+1,by);
     if(!simple)d.text(Number(l.prix).toFixed(3),X[3]+1,by).text(Number(l.total).toFixed(3),X[4]+1,by);
-    d.setFont('helvetica','italic').setFontSize(FS2);
+    sf('art');d.text(a,X[1]+1,by);sf('qte');d.text(String(l.qte),X[2]+1,by);
+    sf('var');
     if(b.length)d.setTextColor(90).text(b,X[1]+1,by+a.length*LH);
     if(nt.length)d.setTextColor(150,75,0).text(nt,X[1]+1,by+a.length*LH+b.length*LH2);
     y+=h});
@@ -251,7 +254,7 @@ function pdf(c,simple){const {jsPDF}=window.jspdf,d=new jsPDF(),W=210,M=12,FS=9.
   d.save(fname(c,'pdf',simple?'_liste':''))}
 
 // ── Événements (aucun onclick inline : plus de bug avec les apostrophes) ──
-const A={pvar,pdfs:d=>pdf(allCmd().find(c=>c.id===d.id),true),ccopyr:d=>ccopy(d,true),acf:()=>{aCF=!aCF;renderArt();artBtns()},adir:()=>{aSort.dir*=-1;renderArt();artBtns()},apos:()=>{aPos=!aPos;renderArt();artBtns()},xafil,ccopy,xsc,xcli:exportCli,cedit,ecancel:()=>{if(curDraft){setD(getD().filter(x=>x.id!==curDraft));curDraft=null}editingId=null;panier=[];selClient=null;$('notes').value='';ebn();cinfo()},pnote,dsave,dopen:d=>dopen(d.id),ddel:d=>{if(confirm('Supprimer ce brouillon ?')){setD(getD().filter(x=>x.id!==d.id));if(curDraft===d.id)curDraft=null}},stuser,xnc,bcmod:d=>bcmod(d.id),bcx:d=>{if(d.id&&d.id!=='null')document.querySelector(`[data-bcid="${d.id}"]`)?.closest('.vr').toggleAttribute('data-del')},bcscan2:()=>{linkArt=bcArt;openScan('link')},isel_x:()=>{selArt=null;renderSel()},ireset,ubackup,urestore:()=>$('fb').click(),cscan:()=>openScan('cmd'),ascan:()=>openScan('afind'),bcscan:d=>{linkArt=artMap.get(d.id);openScan('link')},xbc:exportBc,uadd,uname,upass,udel,ureset,scan:()=>openScan('find'),scanlink:()=>{linkArt=selArt;openScan('link')},scanx:closeScan,torch,cam:camNext,calc,isave,pickI,pcx:()=>{pendingCode=null;banner()},bcdel,xinv:()=>exportInv(false),xall:()=>exportInv(true),logout:async()=>{if((getQ().length||getQ2().length)&&!confirm('Des commandes ne sont pas encore envoyées. Quitter quand même ?'))return;localStorage.removeItem('bcme');await idb('readwrite','cat',null).catch(()=>{});try{await sb.auth.signOut()}catch{}location.reload()},refresh:async()=>{await flushQ();await flushQ2();await loadAll();toast('Actualisé')},close:closeModal,
+const A={pvar,xiv:exportIV,pdfreset:async()=>{await setReg({pdf:null});renderPdfCfg()},pdfs:d=>pdf(allCmd().find(c=>c.id===d.id),true),ccopyr:d=>ccopy(d,true),acf:()=>{aCF=!aCF;renderArt();artBtns()},adir:()=>{aSort.dir*=-1;renderArt();artBtns()},apos:()=>{aPos=!aPos;renderArt();artBtns()},xafil,ccopy,xsc,xcli:exportCli,cedit,ecancel:()=>{if(curDraft){setD(getD().filter(x=>x.id!==curDraft));curDraft=null}editingId=null;panier=[];selClient=null;$('notes').value='';ebn();cinfo()},pnote,dsave,dopen:d=>dopen(d.id),ddel:d=>{if(confirm('Supprimer ce brouillon ?')){setD(getD().filter(x=>x.id!==d.id));if(curDraft===d.id)curDraft=null}},stuser,xnc,bcmod:d=>bcmod(d.id),bcx:d=>{if(d.id&&d.id!=='null')document.querySelector(`[data-bcid="${d.id}"]`)?.closest('.vr').toggleAttribute('data-del')},bcscan2:()=>{linkArt=bcArt;openScan('link')},isel_x:()=>{selArt=null;renderSel()},ireset,ubackup,urestore:()=>$('fb').click(),cscan:()=>openScan('cmd'),ascan:()=>openScan('afind'),bcscan:d=>{linkArt=artMap.get(d.id);openScan('link')},xbc:exportBc,uadd,uname,upass,udel,ureset,scan:()=>openScan('find'),scanlink:()=>{linkArt=selArt;openScan('link')},scanx:closeScan,torch,cam:camNext,calc,isave,pickI,pcx:()=>{pendingCode=null;banner()},bcdel,xinv:()=>exportInv(false),xall:()=>exportInv(true),logout:async()=>{if((getQ().length||getQ2().length)&&!confirm('Des commandes ne sont pas encore envoyées. Quitter quand même ?'))return;localStorage.removeItem('bcme');await idb('readwrite','cat',null).catch(()=>{});try{await sb.auth.signOut()}catch{}location.reload()},refresh:async()=>{await flushQ();await flushQ2();await loadAll();toast('Actualisé')},close:closeModal,
   pickC:d=>{selClient=clients.find(c=>c.id===d.id);$('cq').value='';$('ddc').hidden=true;cinfo()},clr:()=>{selClient=null;cinfo()},pickA,
   inc:d=>{panier[d.i].qte++;cart()},dec:d=>{if(--panier[d.i].qte<1)panier.splice(d.i,1);cart()},rm:d=>{panier.splice(d.i,1);cart()},valider,
   edit:d=>formModal(d.t,(d.t==='articles'?articles:clients).find(x=>x.id===d.id)),add:d=>formModal(d.t),del:d=>del(d.t,d.id),delAll:d=>delAll(d.t),
@@ -261,13 +264,14 @@ document.addEventListener('click',e=>{if(!e.target.closest('.dd-wrap'))document.
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.role){try{await adm({action:'role',id:t.dataset.role,role:t.value});toast('Rôle modifié')}catch(x){toast(x.message,1)}loadUsers()}
   if(t.id==='tri_indice'){await setReg({tri_indice:t.checked})}
+  if(t.dataset.pf){const P=pdfCfg(),k=t.dataset.pf,p=t.dataset.pp;let v=t.value;if(p==='s')v=Math.round(Math.min(20,Math.max(5,parseFloat(String(v).replace(',','.'))||PDF_DEF[k].s))*2)/2;P[k][p]=v;await setReg({pdf:P});renderPdfCfg()}
   if(t.id==='asel'){aSort.k=t.value;renderArt()}
   if(t.dataset.perm){const u=users.find(x=>x.id===t.dataset.perm),cur=new Set(u.onglets||DEF);t.checked?cur.add(t.dataset.tab):cur.delete(t.dataset.tab);
-    if(![...cur].some(k=>!['edit','all'].includes(k))){t.checked=true;return toast('Au moins un onglet doit rester visible',1)}
-    const arr=TABS.map(x=>x[0]).filter(k=>cur.has(k));try{await rd(sb.from('profiles').update({onglets:arr}).eq('id',u.id));u.onglets=arr;toast('Accès mis à jour')}catch(x){toast(x.message,1);t.checked=!t.checked}}
+    if(![...cur].some(k=>!['edit','all','indice'].includes(k))){t.checked=true;return toast('Au moins un onglet doit rester visible',1)}
+    const arr=TABS.map(x=>x[0]).filter(k=>cur.has(k));try{await rd(sb.from('profiles').update({onglets:arr}).eq('id',u.id));u.onglets=arr;if(u.id===me.id){me.onglets=arr;localStorage.setItem('bcme',JSON.stringify(me));renderArt()}toast('Accès mis à jour')}catch(x){toast(x.message,1);t.checked=!t.checked}}
   if(t.dataset.q!==undefined){panier[t.dataset.q].qte=Math.max(1,parseInt(t.value)||1);cart()}
   if(t.id==='fb'&&t.files[0]){await onBackupFile(t.files[0]);t.value=''}
-  if(t.id==='fi'&&t.files[0]){try{await importFile(t.dataset.t,t.files[0])}catch(x){toast('Import : '+x.message,1)}t.value=''}});
+  if(t.id==='fi'&&t.files[0]){try{if(t.dataset.t==='indvar')await importIV(t.files[0]);else await importFile(t.dataset.t,t.files[0])}catch(x){toast('Import : '+x.message,1)}t.value=''}});
 $('mok').onclick=async()=>{$('mok').disabled=true;try{await okFn()}finally{$('mok').disabled=false}};
 $('ov').onclick=e=>{if(e.target===$('ov'))closeModal()};addEventListener('keydown',e=>{if(ddNav(e))return;if(e.key==='Escape'){closeModal();closeScan()}if(e.key==='Enter'){if(e.target.id==='iqte')isave();if(e.target.id==='iq'){const id=bcIdx.get(e.target.value.trim());if(id)pickI({id});else ddFirst(e)}if(e.target.id==='aq'){const id=bcIdx.get(e.target.value.trim());if(id)pickA({id});else ddFirst(e)}if(e.target.id==='cq')ddFirst(e);if(e.target.dataset.q!==undefined){e.target.blur();$('aq').focus()}}});
 $('hs').oninput=renderHist;$('as').oninput=renderArt;$('cs').oninput=renderCli;
@@ -446,12 +450,12 @@ function xnc(){if(!ST)return;const l=ST.nc;if(!l.length)return toast('Tous les a
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Stock initial'],...l.map(a=>[a.reference,a.designation,+a.stock_initial||0])]),'Non comptés');XLSX.writeFile(wb,'Articles-non-comptes-'+new Date().toISOString().slice(0,10)+'.xlsx')}
 $('sq').oninput=renderSres;
 // ══ Onglets autorisés, notifications de commandes, codes-barres manuels, reset ══
-const TABS=[['cmd','Commande'],['hist','Historique'],['art','Articles'],['inv','Inventaire'],['cli','Clients (lecture seule)'],['all','Voir toutes les commandes (Historique)'],['edit','Modifier les commandes (Historique)']],DEF=['cmd','hist','art','inv'];
+const TABS=[['cmd','Commande'],['hist','Historique'],['art','Articles'],['inv','Inventaire'],['cli','Clients (lecture seule)'],['all','Voir toutes les commandes (Historique)'],['edit','Modifier les commandes (Historique)'],['indice','Colonne Indice (Articles)']],DEF=['cmd','hist','art','inv'];
 function canSee(p){return isAdmin()||(p!=='adm'&&p!=='stat'&&(p==='cli'?!!me.onglets?.includes('cli'):(!me.onglets||me.onglets.includes(p))))}
 function applyTabs(){document.body.classList.toggle('admin',isAdmin());document.querySelectorAll('.nb[data-go]').forEach(b=>b.hidden=!canSee(b.dataset.go));
   if(curPage&&!canSee(curPage))go(['cmd','hist','art','inv'].find(canSee)||'cmd')}
-function renderPerm(){const l=users.filter(u=>u.role!=='admin');
-  $('uperm').innerHTML=l.length?table(['Utilisateur',...TABS.map(x=>x[1])],l.map(u=>`<tr><td><b>${esc(u.nom)}</b></td>${TABS.map(([k])=>`<td><input type="checkbox" data-perm="${u.id}" data-tab="${k}" ${(u.onglets?u.onglets.includes(k):DEF.includes(k))?'checked':''}></td>`).join('')}</tr>`)):'<p class="mut">Aucun utilisateur standard.</p>'}
+function renderPerm(){const l=users;
+  $('uperm').innerHTML=l.length?table(['Utilisateur',...TABS.map(x=>x[1])],l.map(u=>{const ad=u.role==='admin';return `<tr><td><b>${esc(u.nom)}</b>${ad?' <small class="mut">admin</small>':''}</td>${TABS.map(([k])=>ad&&k!=='indice'?'<td class="mut">✓</td>':`<td><input type="checkbox" data-perm="${u.id}" data-tab="${k}" ${(u.onglets?u.onglets.includes(k):DEF.includes(k))?'checked':''}></td>`).join('')}</tr>`})):'<p class="mut">Aucun utilisateur.</p>'}
 function seenK(){return 'bcseen_'+me.id}
 function markSeen(){localStorage.setItem(seenK(),String(Math.max(0,...commandes.map(c=>new Date(c.created_at).getTime()))||Date.now()))}
 function unread(){const s=+localStorage.getItem(seenK());return s?commandes.filter(c=>c.user_id!==me.id&&new Date(c.created_at).getTime()>s):[]}
@@ -492,7 +496,7 @@ const idxOn=()=>!!(metaRows.find(r=>r.key==='reglages')?.value?.tri_indice);
 function sortedLines(o){const L=[...(o.lignes||[])];if(!idxOn())return L;
   const ix=l=>{const v=l.indice??artMap.get(l.id)?.indice;return v==null||v===''?1e9:+v};
   return L.map((l,i)=>[l,i]).sort((a,b)=>ix(a[0])-ix(b[0])||a[1]-b[1]).map(x=>x[0])}
-function renderReg(){const c=$('tri_indice');if(c)c.checked=idxOn()}
+function renderReg(){const c=$('tri_indice');if(c)c.checked=idxOn();renderPdfCfg()}
 async function setReg(patch){try{if(!navigator.onLine)throw new Error('Connexion Internet requise pour cette action');
   const i=metaRows.findIndex(r=>r.key==='reglages'),v={...(i>=0?metaRows[i].value:{}),...patch};
   await rd(sb.from('meta').upsert({key:'reglages',value:v}));if(i>=0)metaRows[i].value=v;else metaRows.push({key:'reglages',value:v});toast('Réglage enregistré')}
@@ -522,10 +526,11 @@ function ddFirst(e){const box=$(DDM[e.target.id]),it=box&&!box.hidden&&ddItems(b
 document.addEventListener('input',e=>{const b=DDM[e.target.id];if(b)$(b).dataset.i=-1});
 // ══ Articles : tri, stock positif, export « À commander » ══
 function artList(){const q=$('as').value,k=aSort.k;
-  const qq=norm(q).replace(/[^a-z0-9]/g,''),ql=(qq.match(/^[a-z]+/)||[''])[0].slice(0,3),qd=qq.replace(/[a-z]/g,'').slice(0,3);
-  const l=articles.filter(a=>(!aPos||(+a.stock_initial||0)>0)&&(aCF?(!qq||(m=>m&&m[1].startsWith(ql)&&m[2].startsWith(qd))(norm(a.reference).match(/^([a-z]{3})(\d{3})/))):match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q)));
+  let fq=q,rest='';if(aCF){const mm=q.trim().match(/^(\S+)\s+([\s\S]*)$/);if(mm){fq=mm[1];rest=mm[2].trim()}else fq=q.trim()}
+  const qq=norm(fq).replace(/[^a-z0-9]/g,''),ql=(qq.match(/^[a-z]+/)||[''])[0].slice(0,3),qd=qq.replace(/[a-z]/g,'').slice(0,3);
+  const l=articles.filter(a=>(!aPos||(+a.stock_initial||0)>0)&&(aCF?((!qq||(m=>m&&m[1].startsWith(ql)&&m[2].startsWith(qd))(norm(a.reference).match(/^([a-z]{3})(\d{3})/)))&&(!rest||match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),rest))):match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q)));
   return l.sort((a,b)=>(k==='reference'||k==='designation'?String(a[k]||'').localeCompare(String(b[k]||''),'fr',{numeric:true}):(+a[k]||0)-(+b[k]||0))*aSort.dir)}
-function artBtns(){$('adir').textContent=aSort.dir>0?'↑ Croissant':'↓ Décroissant';$('apos').className='btn sm '+(aPos?'g':'s');$('apos').textContent=aPos?'✓ Stock positif':'📦 Stock positif';$('acf').className='btn sm '+(aCF?'g':'s');$('acf').textContent=aCF?'✓ Code.F':'Code.F';$('as').placeholder=aCF?'Code famille : 3 premiers chiffres de la référence (ex. 022)…':'🔍 Réf. ou désignation…'}
+function artBtns(){$('adir').textContent=aSort.dir>0?'↑ Croissant':'↓ Décroissant';$('apos').className='btn sm '+(aPos?'g':'s');$('apos').textContent=aPos?'✓ Stock positif':'📦 Stock positif';$('acf').className='btn sm '+(aCF?'g':'s');$('acf').textContent=aCF?'✓ Code.F':'Code.F';$('as').placeholder=aCF?'Code famille (ex. 022), puis espace + suite de la recherche…':'🔍 Réf. ou désignation…'}
 function xafil(){const l=artList(),q=$('as').value.trim();if(!l.length)return toast('Aucun article affiché',1);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Stock initial','A commander'],...l.map(a=>[a.reference||'',a.designation,+a.stock_initial||0,''])]),'A commander');
   XLSX.writeFile(wb,'A-commander'+(q?'_'+q.replace(/[^\w-]+/g,'-').slice(0,20):'')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');toast(l.length+' article(s) exporté(s)')}
@@ -547,6 +552,38 @@ function exportBc(){const l=articles.filter(a=>(bcOf.get(a.id)||[]).length).sort
   if(!l.length)return toast('Aucun code-barres créé',1);const mx=Math.max(...l.map(a=>bcOf.get(a.id).length)),wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation',...Array.from({length:mx},(_,i)=>'Code-barres '+(i+1))],...l.map(a=>[a.reference,a.designation,...bcOf.get(a.id)])]),'Codes-barres');
   XLSX.writeFile(wb,'Codes-barres-'+new Date().toISOString().slice(0,10)+'.xlsx')}
+// ══ Colonne Indice : masquée par défaut, activée par utilisateur (Admin > Onglets visibles) ══
+const showIdx=()=>!!me?.onglets?.includes('indice');
+function artSel(){const so=$('asel');if(!so)return;const has=[...so.options].some(x=>x.value==='indice');
+  if(showIdx()&&!has)so.add(new Option('Trier : Indice','indice'));
+  else if(!showIdx()&&has){so.remove([...so.options].findIndex(x=>x.value==='indice'));if(aSort.k==='indice')aSort.k='reference'}
+  so.value=aSort.k}
+// ══ Police du PDF (réglée par l’admin, enregistrée dans meta « reglages ») ══
+const PDF_DEF={art:{f:'helvetica:normal',s:9.5},var:{f:'helvetica:italic',s:8},qte:{f:'helvetica:normal',s:9.5}};
+const PDF_FONTS=[['helvetica:normal','Helvetica'],['helvetica:bold','Helvetica gras'],['helvetica:italic','Helvetica italique'],['times:normal','Times'],['times:bold','Times gras'],['times:italic','Times italique'],['courier:normal','Courier'],['courier:bold','Courier gras'],['courier:italic','Courier italique']];
+function pdfCfg(){const v=metaRows.find(r=>r.key==='reglages')?.value?.pdf||{},o={};
+  for(const k in PDF_DEF){const x=v[k]||{},s=+x.s;o[k]={f:PDF_FONTS.some(p=>p[0]===x.f)?x.f:PDF_DEF[k].f,s:s>=5&&s<=20?s:PDF_DEF[k].s}}return o}
+function renderPdfCfg(){const e=$('pdfcfg');if(!e)return;const P=pdfCfg();
+  e.innerHTML=[['art','Article (désignation)'],['var','Variantes'],['qte','Quantité']].map(([k,l])=>`<div class="vr"><span>${l}</span><select data-pf="${k}" data-pp="f">${PDF_FONTS.map(([v,n])=>`<option value="${v}"${P[k].f===v?' selected':''}>${n}</option>`).join('')}</select><input type="number" min="5" max="20" step="0.5" data-pf="${k}" data-pp="s" value="${P[k].s}" style="width:70px"><small>pt</small></div>`).join('')}
+// ══ Indices et variantes seuls : import / export (admin) ══
+const vnorm=s=>String(s??'').split(',').map(x=>x.trim()).filter(Boolean).join(', ');
+async function importIV(file){
+  const hasI=!!articles.length&&'indice' in articles[0],wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),
+    rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[norm(k).trim(),String(v).trim()])));
+  const hv=rows.some(r=>'variantes' in r||'parfum' in r),hi=hasI&&rows.some(r=>'indice' in r||'index' in r);
+  if(!hv&&!hi)throw new Error('colonnes « Indice » et/ou « Variantes » introuvables dans le fichier');
+  const ex=new Map(articles.map(a=>[norm(a.reference)||norm(a.designation),a])),upd=[],seen=new Set();let nf=0;
+  for(const r of rows){const k=norm(pk(r,['reference','ref','code','code article','code_article']))||norm(pk(r,['designation','libelle','article']));
+    if(!k||seen.has(k))continue;seen.add(k);const e=ex.get(k);if(!e){nf++;continue}
+    const nv=hv?vnorm(r.variantes??r.parfum??''):vnorm(e.variantes),ni=hi?(parseInt(r.indice??r.index,10)||null):(e.indice??null);
+    if(nv===vnorm(e.variantes)&&ni===(e.indice??null))continue;
+    upd.push({id:e.id,reference:e.reference||'',designation:e.designation,prix:e.prix,variantes:nv,...(hasI?{indice:ni}:{})})}
+  for(let i=0;i<upd.length;i+=500)await rd(sb.from('articles').upsert(upd.slice(i,i+500)));
+  toast(`${upd.length} article(s) mis à jour (indices/variantes)`+(nf?` — ${nf} ligne(s) ignorée(s) : article introuvable`:''));loadAll()}
+function exportIV(){if(!isAdmin())return;if(!articles.length)return toast('Aucun article',1);
+  const l=[...articles].sort((a,b)=>String(a.reference||'').localeCompare(String(b.reference||''),'fr',{numeric:true})),wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Indice','Variantes'],...l.map(a=>[a.reference||'',a.designation,a.indice??'',a.variantes||''])]),'Indices et variantes');
+  XLSX.writeFile(wb,'Indices-variantes-'+new Date().toISOString().slice(0,10)+'.xlsx');toast(l.length+' articles exportés')}
 // ══ Administration (appelle la fonction sécurisée « admin-users » : la clé secrète reste sur le serveur) ══
 let users=[];
 async function adm(b){if(!navigator.onLine)throw new Error('Connexion Internet requise pour cette action');const {data,error}=await sb.functions.invoke('admin-users',{body:b});
