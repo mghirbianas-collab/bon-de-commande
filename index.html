@@ -79,7 +79,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 <div id="p_stock" class="page"><div class="card"><div class="bar"><h3>📉 Stock — alertes, ventes et rotation</h3><select id="sk_per"><option value="year">Depuis le 1er janvier</option><option value="imp">Depuis le dernier import</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="all">Toute la période</option></select><button class="btn s sm" data-act="skx">📤 Exporter</button></div>
 <div class="bar" style="margin-bottom:6px"><label class="pgm">Seuil critique (qté ≤) <input id="sk_seuil" type="number" min="0" step="1" style="width:70px"></label><label class="pgm">Faible rotation (ventes &lt; <input id="sk_rot" type="number" min="1" max="100" step="1" style="width:64px"> % du stock initial)</label></div>
 <p id="sk_info" class="mut"></p><div id="sk_kpi"></div></div>
-<div class="card"><h3>🚨 Alertes de stock <small id="sk_ac"></small></h3><div id="sk_a"></div></div>
+<div class="card"><div class="bar"><h3>🚨 Alertes de stock <small id="sk_ac"></small></h3><select id="sk_af"><option value="all">Ruptures + critiques</option><option value="rupt">Ruptures seulement</option><option value="crit">Critiques seulement</option></select><select id="sk_asort"><option value="rest">Stock le plus bas d’abord</option><option value="q">Les plus vendus d’abord</option><option value="couv">Couverture la plus courte</option><option value="nom">Désignation A→Z</option></select></div><div id="sk_a"></div></div>
 <div class="card"><div class="bar"><h3>🐢 Faible rotation / stock dormant <small id="sk_sc"></small></h3><button class="btn g sm" data-act="skcat10">🛍️ Ajouter les 10 premiers au catalogue</button></div><p class="mut">Articles en stock qui se vendent peu, classés par valeur immobilisée. Mettez-les en avant dans le catalogue, avec une promotion si besoin.</p><div id="sk_s"></div></div>
 <div class="card"><div class="bar"><h3>📊 Ventes par article</h3><input id="sk_q" placeholder="🔍 Réf. ou désignation…" style="width:190px"><select id="sk_sort"><option value="q">Quantité vendue ↓</option><option value="m">Chiffre d’affaires ↓</option><option value="rot">Rotation ↓</option><option value="rest">Stock restant ↑</option></select></div><div id="sk_v"></div></div></div>
 
@@ -284,7 +284,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.role){try{await adm({action:'role',id:t.dataset.role,role:t.value});toast('Rôle modifié')}catch(x){toast(x.message,1)}loadUsers()}
   if(t.id==='tri_indice'){await setReg({tri_indice:t.checked})}
   if(t.id==='sk_per')renderStock();
-  if(t.id==='sk_sort')renderStock(true);
+  if(t.id==='sk_sort'||t.id==='sk_af'||t.id==='sk_asort')renderStock(true);
   if(t.id==='sk_seuil'||t.id==='sk_rot'){await setReg(t.id==='sk_seuil'?{stk_seuil:Math.max(0,parseFloat(t.value)||0)}:{stk_rot:Math.min(100,Math.max(1,parseFloat(t.value)||10))});renderStock(true)}
   if(t.id==='hf'||t.id==='ht'){hAuto=false;renderHist()}
   if(t.id==='cphf'&&t.files[0]&&phTarget){try{await catPhoto(phTarget,t.files[0])}catch(x){toast('Photo : '+x.message,1)}t.value=''}
@@ -671,7 +671,7 @@ function catOpen(){const S=nGet();S.s=promoMap();try{localStorage.setItem(NK(),J
 async function refreshPrices(){if(!me||!navigator.onLine||refreshing||!articles.length)return;refreshing=true;
   try{let r=[],i=0;for(;;){const d=await rd(sb.from('articles').select('id,prix,stock_initial').order('id').range(i,i+999));r=r.concat(d);if(d.length<1000)break;i+=1000}
     const m=new Map(r.map(x=>[x.id,x]));let ch=false;articles.forEach(a=>{const n=m.get(a.id);if(n&&(+n.prix!==+a.prix||+n.stock_initial!==+a.stock_initial)){a.prix=n.prix;a.stock_initial=n.stock_initial;ch=true}});
-    metaRows=await rd(sb.from('meta').select('*').not('key','like','catph%'));lastPx=Date.now();await catSync();if(ch)renderArt();renderCat();promoCheck()}
+    metaRows=await rd(sb.from('meta').select('*').not('key','like','catph%'));lastPx=Date.now();await catSync();if(curPage==='stock'){STK.at=0;renderStock()}if(ch)renderArt();renderCat();promoCheck()}
   catch(e){}finally{refreshing=false}}
 setInterval(()=>{if(!document.hidden)refreshPrices()},15*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&Date.now()-lastPx>15*60*1000)refreshPrices()});
@@ -701,37 +701,47 @@ async function gpsSave(){const v=$('gps_in').value.trim();if(v&&!gpsParse(v))ret
   const {error}=await sb.rpc('set_client_gps',{p_id:gpsId,p_gps:v||null});if(error)return toast(error.message,1);
   const c=clients.find(x=>x.id===gpsId);if(c)c.gps=v||null;if(selClient?.id===gpsId)selClient={...selClient,gps:v||null};closeModal();toast(v?'✓ Position enregistrée':'Position effacée');renderCli();cinfo()}
 // ══ Onglet Stock (admin) : alertes, statistiques de ventes, faible rotation ══
-// Stock restant estimé = stock initial (Articles) − quantités vendues sur la période (bons de commande).
-const STK={cmd:[],key:'',at:0,partial:false};
+// Base de calcul : stock_initial = stock ERP synchronisé toutes les 15 min (= stock ACTUEL).
+// Journal stock_mouvements (déclencheur SQL) : chaque variation entre deux synchronisations.
+// Hausse = entrée (achat/retour), baisse = sortie ERP. Stock de début de période = avant du 1er mouvement (sinon stock actuel).
+// Disponible sur la période = début + entrées ; rotation = vendu (bons de commande) / disponible.
+const STK={cmd:[],mv:[],mvOk:false,since:null,key:'',at:0,partial:false};
 const stkCfg=()=>{const r=metaRows.find(x=>x.key==='reglages')?.value||{};return {seuil:r.stk_seuil!==undefined&&isFinite(+r.stk_seuil)?+r.stk_seuil:5,rot:+r.stk_rot>0?+r.stk_rot:10}};
 function stkStart(per){const n=new Date();if(per==='all')return null;if(per==='year')return new Date(n.getFullYear(),0,1);
   if(per==='imp'){const t=metaRows.find(r=>r.key==='import_articles')?.value?.at;return t?new Date(t):new Date(n.getFullYear(),0,1)}return new Date(Date.now()-(+per)*864e5)}
+async function stkPages(mk){let r=[],i=0;for(;;){const d=await rd(mk().range(i,i+999));r=r.concat(d);if(d.length<1000)break;i+=1000}return r}
 async function stkLoad(){const per=$('sk_per').value,st=stkStart(per),key=per+'|'+(st?st.getTime():'');if(STK.key===key&&Date.now()-STK.at<120000)return;
-  try{let r=[],i=0;for(;;){let q=sb.from('commandes').select('id,created_at,lignes').order('created_at',{ascending:false}).order('id').range(i,i+999);if(st)q=q.gte('created_at',st.toISOString());const d=await rd(q);r=r.concat(d);if(d.length<1000)break;i+=1000}STK.cmd=r;STK.partial=false}
-  catch(e){STK.cmd=commandes.filter(c=>!st||new Date(c.created_at)>=st);STK.partial=true}STK.key=key;STK.at=Date.now()}
-function stkData(){const cfg=stkCfg(),st=stkStart($('sk_per').value),t0=st?st.getTime():Math.min(Date.now(),...STK.cmd.map(c=>new Date(c.created_at).getTime())),days=Math.max(1,Math.round((Date.now()-t0)/864e5)),S=new Map();let ca=0,qt=0;
+  try{STK.cmd=await stkPages(()=>{let q=sb.from('commandes').select('id,created_at,lignes').order('created_at',{ascending:false}).order('id');return st?q.gte('created_at',st.toISOString()):q});STK.partial=false}
+  catch(e){STK.cmd=commandes.filter(c=>!st||new Date(c.created_at)>=st);STK.partial=true}
+  try{STK.mv=await stkPages(()=>{let q=sb.from('stock_mouvements').select('id,article_id,at,avant,apres').order('id');return st?q.gte('at',st.toISOString()):q});
+    const f=await rd(sb.from('stock_mouvements').select('at').order('id').limit(1));STK.since=f[0]?.at||null;STK.mvOk=true}
+  catch(e){STK.mv=[];STK.mvOk=false;STK.since=null}
+  STK.key=key;STK.at=Date.now()}
+function stkData(){const cfg=stkCfg(),st=stkStart($('sk_per').value),t0=st?st.getTime():Math.min(Date.now(),...STK.cmd.map(c=>new Date(c.created_at).getTime())),days=Math.max(1,Math.round((Date.now()-t0)/864e5)),S=new Map(),M=new Map();let ca=0,qt=0,ent=0,sor=0;
   STK.cmd.forEach(c=>(c.lignes||[]).forEach(l=>{const q=+l.qte||0,m=+l.total||(+l.prix||0)*q;ca+=m;qt+=q;if(!artMap.has(l.id))return;const x=S.get(l.id)||{q:0,m:0};x.q+=q;x.m+=m;S.set(l.id,x)}));
-  const rows=[];articles.forEach(a=>{const init=+a.stock_initial||0,s=S.get(a.id)||{q:0,m:0};if(!init&&!s.q)return;const rest=r3(init-s.q);
-    rows.push({a,init,q:r3(s.q),m:s.m,rest,rot:init>0?s.q/init*100:null,couv:s.q>0&&rest>0?Math.round(rest/(s.q/days)):null,val:Math.max(0,rest)*(+a.prix||0)})});
-  const alerts=rows.filter(r=>r.rest<=cfg.seuil).sort((x,y)=>x.rest-y.rest||y.q-x.q),
-    slow=rows.filter(r=>r.init>0&&r.rest>0&&r.rot<cfg.rot).sort((x,y)=>y.val-x.val);
-  return {cfg,rows,alerts,slow,days,ca,qt,nb:STK.cmd.length,st}}
+  STK.mv.forEach(v=>{const av=+v.avant||0,ap=+v.apres||0,x=M.get(v.article_id)||{e:0,s:0,first:av};if(ap>av){x.e+=ap-av;ent+=ap-av}else{x.s+=av-ap;sor+=av-ap}M.set(v.article_id,x)});
+  const rows=[];articles.forEach(a=>{const cur=+a.stock_initial||0,s=S.get(a.id)||{q:0,m:0},v=M.get(a.id)||{e:0,s:0,first:null};if(!cur&&!s.q&&!v.e&&!v.s)return;
+    const debut=v.first!==null?v.first:(STK.mvOk?cur:cur+s.q),dispo=debut+v.e,rest=cur;
+    rows.push({a,cur,init:cur,q:r3(s.q),m:s.m,e:r3(v.e),sor:r3(v.s),debut:r3(debut),dispo:r3(dispo),rest,rot:dispo>0?s.q/dispo*100:null,couv:s.q>0&&rest>0?Math.round(rest/(s.q/days)):null,val:Math.max(0,rest)*(+a.prix||0)})});
+  const alerts=rows.filter(r=>r.rest<=cfg.seuil),slow=rows.filter(r=>r.dispo>0&&r.rest>0&&r.rot<cfg.rot).sort((x,y)=>y.val-x.val);
+  return {cfg,rows,alerts,slow,days,ca,qt,ent:r3(ent),sor:r3(sor),nb:STK.cmd.length,st}}
 async function renderStock(cached){if(!isAdmin())return;const cfg=stkCfg();
-  if(!cached){$('sk_seuil').value=cfg.seuil;$('sk_rot').value=cfg.rot;$('sk_info').textContent='Chargement des ventes…';await stkLoad()}
-  const D=stkData(),{rows,alerts,slow}=D,bd=(c,t)=>`<span class="bd" style="background:${c[0]};color:${c[1]}">${t}</span>`,inCat=id=>!!catData()[id],
-    ru=bd(['#fee2e2','#991b1b'],'Rupture'),cr=bd(['#fef3c7','#92400e'],'Critique'),n0=x=>r3(x);
-  const rupt=alerts.filter(r=>r.rest<=0).length,val=rows.reduce((s,r)=>s+r.val,0);
-  $('sk_info').innerHTML=`Période : ${D.st?'du <b>'+D.st.toLocaleDateString('fr-FR')+'</b> à aujourd’hui':'toutes les commandes'} · ${D.nb} commande(s)${STK.partial?' <span style="color:#b45309">(hors ligne : données partielles)</span>':''}. <b>Stock restant estimé</b> = stock initial − quantités vendues. Après un nouvel import de stock, choisissez « Depuis le dernier import ».`;
-  $('sk_kpi').innerHTML=`<div class="skk">${[['Quantité vendue',n0(D.qt)],['Chiffre d’affaires',fmt(D.ca)],['Valeur du stock restant',fmt(val)],['Ruptures',rupt],['Critiques',alerts.length-rupt],['Faible rotation',slow.length]].map(([l,v])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>`;
-  $('sk_ac').textContent=`(${alerts.length})`;$('sk_sc').textContent=`(${slow.length})`;
-  $('sk_a').innerHTML=table(['Réf.','Désignation','Stock init.','Vendu','Restant','Couverture','État'],pgSlice('sk_a',alerts,$('sk_per').value+'|'+D.cfg.seuil).map(r=>`<tr><td class="mono">${esc(r.a.reference)}</td><td><b>${esc(r.a.designation)}</b></td><td>${n0(r.init)}</td><td>${r.q}</td><td><b>${n0(r.rest)}</b></td><td>${r.couv!==null?r.couv+' j':'—'}</td><td>${r.rest<=0?ru:cr}</td></tr>`))+pgBar('sk_a',alerts.length);
-  $('sk_s').innerHTML=table(['Réf.','Désignation','Stock init.','Vendu','Rotation','Restant','Valeur immobilisée',''],pgSlice('sk_s',slow,$('sk_per').value+'|'+D.cfg.rot).map(r=>`<tr><td class="mono">${esc(r.a.reference)}</td><td><b>${esc(r.a.designation)}</b><br>${r.q===0?bd(['#e0e7ff','#3730a3'],'💤 Dormant'):bd(['#ffedd5','#9a3412'],'🐢 Faible')}</td><td>${n0(r.init)}</td><td>${r.q}</td><td>${r.rot.toFixed(1)} %</td><td>${n0(r.rest)}</td><td class="pr">${fmt(r.val)}</td><td class="nw">${inCat(r.a.id)?bd(['#dcfce7','#166534'],'✓ au catalogue'):`<button class="btn g sm" data-act="skadd" data-id="${r.a.id}">🛍️ Au catalogue</button>`}</td></tr>`))+pgBar('sk_s',slow.length);
+  if(!cached){$('sk_seuil').value=cfg.seuil;$('sk_rot').value=cfg.rot;$('sk_info').textContent='Chargement des ventes et mouvements…';await stkLoad()}
+  const D=stkData(),{rows,slow}=D,bd=(c,t)=>`<span class="bd" style="background:${c[0]};color:${c[1]}">${t}</span>`,inCat=id=>!!catData()[id],
+    ru=bd(['#fee2e2','#991b1b'],'Rupture'),cr=bd(['#fef3c7','#92400e'],'Critique'),n0=x=>r3(x),re=r=>r.e>0?bd(['#dcfce7','#166534'],'+'+r.e):'—';
+  const rupt=D.alerts.filter(r=>r.rest<=0).length,crit=D.alerts.length-rupt,val=rows.reduce((s,r)=>s+r.val,0),af=$('sk_af').value,as=$('sk_asort').value;
+  const alerts=D.alerts.filter(r=>af==='rupt'?r.rest<=0:af==='crit'?r.rest>0:true).sort((x,y)=>as==='q'?y.q-x.q||x.rest-y.rest:as==='couv'?(x.couv??1e9)-(y.couv??1e9)||x.rest-y.rest:as==='nom'?String(x.a.designation).localeCompare(String(y.a.designation),'fr'):x.rest-y.rest||y.q-x.q);
+  $('sk_info').innerHTML=`Période : ${D.st?'du <b>'+D.st.toLocaleDateString('fr-FR')+'</b> à aujourd’hui':'toutes les commandes'} · ${D.nb} commande(s)${STK.partial?' <span style="color:#b45309">(hors ligne : données partielles)</span>':''}.<br><b>Stock actuel</b> = stock synchronisé avec l’ERP (toutes les 15 min). <b>Entrées</b> = hausses de stock détectées entre deux synchronisations (achats). Rotation = vendu ÷ (stock de début + entrées). ${STK.mvOk?(STK.since?'Mouvements suivis depuis le <b>'+new Date(STK.since).toLocaleString('fr-FR')+'</b> : avant cette date, les entrées ne peuvent pas être connues.':'Aucun mouvement enregistré pour l’instant.'):'<span style="color:#b45309">Journal des mouvements indisponible : entrées non détectées.</span>'}`;
+  $('sk_kpi').innerHTML=`<div class="skk">${[['Quantité vendue',n0(D.qt)],['Chiffre d’affaires',fmt(D.ca)],['Valeur du stock actuel',fmt(val)],['Entrées (achats)',n0(D.ent)],['Ruptures',rupt],['Critiques',crit],['Faible rotation',slow.length]].map(([l,v])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>`;
+  $('sk_ac').textContent=`(${alerts.length}${af!=='all'?' / '+D.alerts.length:''})`;$('sk_sc').textContent=`(${slow.length})`;
+  $('sk_a').innerHTML=table(['Réf.','Désignation','Stock actuel','Vendu','Entrées','Couverture','État'],pgSlice('sk_a',alerts,[$('sk_per').value,D.cfg.seuil,af,as,STK.at].join('|')).map(r=>`<tr><td class="mono">${esc(r.a.reference)}</td><td><b>${esc(r.a.designation)}</b></td><td><b>${n0(r.rest)}</b></td><td>${r.q}</td><td>${re(r)}</td><td>${r.couv!==null?r.couv+' j':'—'}</td><td>${r.rest<=0?ru:cr}</td></tr>`))+pgBar('sk_a',alerts.length);
+  $('sk_s').innerHTML=table(['Réf.','Désignation','Stock actuel','Vendu','Entrées','Rotation','Valeur immobilisée',''],pgSlice('sk_s',slow,[$('sk_per').value,D.cfg.rot,STK.at].join('|')).map(r=>`<tr><td class="mono">${esc(r.a.reference)}</td><td><b>${esc(r.a.designation)}</b><br>${r.q===0?bd(['#e0e7ff','#3730a3'],'💤 Dormant'):bd(['#ffedd5','#9a3412'],'🐢 Faible')}${r.e>0?' '+bd(['#dcfce7','#166534'],'🆕 réapprovisionné'):''}</td><td>${n0(r.rest)}</td><td>${r.q}</td><td>${re(r)}</td><td>${r.rot.toFixed(1)} %</td><td class="pr">${fmt(r.val)}</td><td class="nw">${inCat(r.a.id)?bd(['#dcfce7','#166534'],'✓ au catalogue'):`<button class="btn g sm" data-act="skadd" data-id="${r.a.id}">🛍️ Au catalogue</button>`}</td></tr>`))+pgBar('sk_s',slow.length);
   const q=$('sk_q').value,so=$('sk_sort').value,V=rows.filter(r=>r.q>0&&match((r.a.reference||'')+' '+r.a.designation,q)).sort((x,y)=>so==='m'?y.m-x.m:so==='rot'?(y.rot??-1)-(x.rot??-1):so==='rest'?x.rest-y.rest:y.q-x.q);
-  $('sk_v').innerHTML=table(['Réf.','Désignation','Vendu','CA','Stock init.','Restant','Rotation'],pgSlice('sk_v',V,q+'|'+so+'|'+$('sk_per').value).map(r=>`<tr><td class="mono">${esc(r.a.reference)}</td><td><b>${esc(r.a.designation)}</b></td><td><b>${r.q}</b></td><td class="pr">${fmt(r.m)}</td><td>${n0(r.init)}</td><td>${n0(r.rest)}</td><td>${r.rot===null?'—':r.rot.toFixed(1)+' %'}</td></tr>`))+pgBar('sk_v',V.length)}
+  $('sk_v').innerHTML=table(['Réf.','Désignation','Vendu','CA','Stock actuel','Entrées','Rotation'],pgSlice('sk_v',V,[q,so,$('sk_per').value,STK.at].join('|')).map(r=>`<tr><td class="mono">${esc(r.a.reference)}</td><td><b>${esc(r.a.designation)}</b></td><td><b>${r.q}</b></td><td class="pr">${fmt(r.m)}</td><td>${n0(r.rest)}</td><td>${re(r)}</td><td>${r.rot===null?'—':r.rot.toFixed(1)+' %'}</td></tr>`))+pgBar('sk_v',V.length)}
 $('sk_q').oninput=()=>renderStock(true);
-function stkExport(){const D=stkData(),wb=XLSX.utils.book_new(),L=(r,extra)=>[r.a.reference||'',r.a.designation,r.init,r.q,r.rest,r.rot===null?'':+r.rot.toFixed(1),+r.m.toFixed(3),...extra(r)];
-  const add=(n,h,rs)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Stock initial','Vendu','Restant','Rotation %','CA',...h],...rs]),n);
-  add('Alertes',['État'],D.alerts.map(r=>L(r,x=>[x.rest<=0?'Rupture':'Critique'])));add('Faible rotation',['Valeur immobilisée'],D.slow.map(r=>L(r,x=>[+x.val.toFixed(3)])));add('Ventes',[],D.rows.filter(r=>r.q>0).sort((a,b)=>b.q-a.q).map(r=>L(r,()=>[])));
+function stkExport(){const D=stkData(),wb=XLSX.utils.book_new(),L=(r,extra)=>[r.a.reference||'',r.a.designation,r.rest,r.q,r.e,r.sor,r.rot===null?'':+r.rot.toFixed(1),+r.m.toFixed(3),...extra(r)];
+  const add=(n,h,rs)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Référence','Désignation','Stock actuel','Vendu (BC)','Entrées','Sorties ERP','Rotation %','CA',...h],...rs]),n);
+  add('Alertes',['État'],D.alerts.slice().sort((a,b)=>a.rest-b.rest).map(r=>L(r,x=>[x.rest<=0?'Rupture':'Critique'])));add('Faible rotation',['Valeur immobilisée'],D.slow.map(r=>L(r,x=>[+x.val.toFixed(3)])));add('Ventes',[],D.rows.filter(r=>r.q>0).sort((a,b)=>b.q-a.q).map(r=>L(r,()=>[])));
   XLSX.writeFile(wb,'Stock-'+new Date().toISOString().slice(0,10)+'.xlsx');toast('Export Stock terminé')}
 // ══ Colonne Indice : masquée par défaut, activée par utilisateur (Admin > Onglets visibles) ══
 const showIdx=()=>!!me?.onglets?.includes('indice');
