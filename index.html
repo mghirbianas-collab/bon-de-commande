@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(i){document.documentElement.classList.add("ios");document.querySelector("meta[name=viewport]").content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"}})()</script>
 <title>Bon de Commande</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1e2d3d">
@@ -53,6 +54,10 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 .kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}.k{background:#f8f9fa;border-radius:10px;padding:10px}.k b{display:block;font-size:19px}.k small{color:#789;font-size:11px}
 .bar0{background:#e5e7eb;border-radius:6px;height:9px;overflow:hidden}.bar0 i{display:block;height:9px;background:#2ecc71}
 .di.sel{background:#dcfce7}
+/* iPhone uniquement : champs en 16 px (sinon Safari zoome à chaque saisie et l'écran reste agrandi) */
+.ios{-webkit-text-size-adjust:100%}.ios body{overflow-x:hidden}.ios input,.ios select,.ios textarea,.ios .kc-q{font-size:16px!important}
+.ios .topnav{padding-top:env(safe-area-inset-top);height:calc(52px + env(safe-area-inset-top))}
+#tapq{position:fixed;inset:0;z-index:700;background:#0000;display:flex;justify-content:center;align-items:flex-start;padding-top:70px}#tapq b{background:#1e2d3d;color:#2ecc71;border-radius:12px;padding:12px 18px;font-size:15px;box-shadow:0 4px 16px #0005}
 </style></head><body>
 
 <div id="login"><div class="card"><h3>🛒 Bon de commande — Connexion</h3>
@@ -74,7 +79,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 <div class="tot"><span>TOTAL TTC</span><span id="total">0,000 DT</span></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button id="dbtn" class="btn s" style="flex:1;padding:13px" data-act="dsave" disabled>💾 Brouillon</button><button id="vbtn" class="btn g" style="flex:2;padding:13px" data-act="valider" disabled>✅ Valider la commande</button></div></div>
 
-<div id="p_hist" class="page"><div class="card"><div class="bar"><h3>📋 Historique</h3><input id="hs" placeholder="🔍 N°, client, commercial…" style="width:200px"><button class="btn r2 sm adm" data-act="delAll" data-t="commandes">🗑️ Tout supprimer</button></div><div class="bar" style="margin-bottom:8px"><label class="pgm">📅 Du <input type="date" id="hf"></label><label class="pgm">au <input type="date" id="ht"></label><button class="btn s sm" data-act="htoday">Aujourd’hui</button><button class="btn s sm" data-act="hall">Toutes les dates</button></div><div id="hist"></div></div></div>
+<div id="p_hist" class="page"><div class="card"><div class="bar"><h3>📋 Historique</h3><input id="hs" placeholder="🔍 N°, client, commercial, article…" style="width:200px"><button class="btn r2 sm adm" data-act="delAll" data-t="commandes">🗑️ Tout supprimer</button></div><div class="bar" style="margin-bottom:8px"><label class="pgm">📅 Du <input type="date" id="hf"></label><label class="pgm">au <input type="date" id="ht"></label><button class="btn s sm" data-act="htoday">Aujourd’hui</button><button class="btn s sm" data-act="hall">Toutes les dates</button></div><div id="hist"></div></div></div>
 
 <div id="p_stock" class="page"><div class="card"><div class="bar"><h3>📉 Stock — alertes, ventes et rotation</h3><select id="sk_per"><option value="year">Depuis le 1er janvier</option><option value="imp">Depuis le dernier import</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="all">Toute la période</option></select><button class="btn s sm" data-act="skx">📤 Exporter</button></div>
 <div class="bar" style="margin-bottom:6px"><label class="pgm">Seuil critique (qté ≤) <input id="sk_seuil" type="number" min="0" step="1" style="width:70px"></label><label class="pgm">Faible rotation (ventes &lt; <input id="sk_rot" type="number" min="1" max="100" step="1" style="width:64px"> % du stock initial)</label></div>
@@ -86,7 +91,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 <div id="p_cat" class="page"><div class="card"><div class="bar"><h3>🛍️ Catalogue <small id="cc2"></small></h3><input id="cts" placeholder="🔍 Réf. ou désignation…" style="width:200px"><button class="btn g sm" data-act="cscan2" title="Scanner un code-barres">📷</button><button id="cpro" class="btn s sm" data-act="cpro">🔥 Promotions</button><button class="btn g sm adm" data-act="cpick">➕ Ajouter des articles</button></div><div id="cbar"></div><div id="catg"></div><input type="file" id="cphf" accept="image/*" hidden></div></div>
 
 <div id="p_art" class="page"><div class="card"><div class="bar"><h3>📦 Articles <small id="ac"></small></h3><input id="as" placeholder="🔍 Réf. ou désignation…" style="width:200px">
-<button class="btn g sm" data-act="ascan">📷</button><button class="btn s sm adm" data-act="xbc">📥 Codes-barres</button><button class="btn s sm adm" data-act="imp" data-t="articles">📥 Importer</button><button class="btn s sm adm" data-act="imp" data-t="indvar">📥 Import indices/variantes</button><button class="btn s sm adm" data-act="xiv">📤 Export indices/variantes</button><button class="btn g sm adm" data-act="add" data-t="articles">➕ Nouveau</button></div><div class="bar" style="margin:0 0 8px"><select id="asel"><option value="reference">Trier : Référence</option><option value="designation">Trier : Désignation</option><option value="stock_initial">Trier : Stock init.</option><option value="prix">Trier : Prix</option></select><button id="adir" class="btn s sm" data-act="adir">↑ Croissant</button><button id="apos" class="btn s sm" data-act="apos">📦 Stock positif</button><button id="acf" class="btn s sm" data-act="acf">Code.F</button><button class="btn s sm" data-act="xafil">📥 Exporter l’affichage (À commander)</button></div>
+<button class="btn g sm" data-act="ascan">📷</button><button class="btn s sm adm" data-act="xbc">📥 Codes-barres</button><button class="btn s sm adm" data-act="imp" data-t="articles">📥 Importer</button><button class="btn s sm adm" data-act="imp" data-t="indvar">📥 Import indices/variantes</button><button class="btn s sm adm" data-act="xiv">📤 Export indices/variantes</button><button class="btn g sm adm" data-act="add" data-t="articles">➕ Nouveau</button></div><div class="bar" style="margin:0 0 8px"><select id="asel"><option value="reference">Trier : Référence</option><option value="designation">Trier : Désignation</option><option value="stock_initial">Trier : Stock init.</option><option value="prix">Trier : Prix</option></select><select id="abc"><option value="">Code-barres : tous</option><option value="avec">Avec code-barres</option><option value="sans">Sans code-barres</option></select><button id="adir" class="btn s sm" data-act="adir">↑ Croissant</button><button id="apos" class="btn s sm" data-act="apos">📦 Stock positif</button><button id="acf" class="btn s sm" data-act="acf">Code.F</button><button class="btn s sm" data-act="xafil">📥 Exporter l’affichage (À commander)</button></div>
 <div id="aimp" class="mut"></div><div id="art"></div>
 <div class="adm" style="margin-top:12px"><button class="btn r2 sm" data-act="delAll" data-t="articles">🗑️ Supprimer tous les articles</button></div></div></div>
 
@@ -108,7 +113,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0}.vr[data-del] input{text-d
 </div>
 
 <div id="scan" class="overlay" hidden><div class="vw"><video id="sv" playsinline muted></video><div class="ret"></div></div><div id="sh" class="mut" style="color:#fff;text-align:center"></div>
-<div class="sbar"><button class="btn s" id="tbtn" data-act="torch" hidden>🔦 Torche</button><button class="btn s" data-act="cam">🔄 Caméra</button><button class="btn r2" data-act="scanx">✕ Fermer</button></div></div>
+<div class="sbar"><button class="btn s" id="tbtn" data-act="torch" hidden>🔦 Torche</button><label class="btn g" id="pbtn" hidden>📸 Photo<input type="file" accept="image/*" capture="environment" id="pfile" style="display:none"></label><button class="btn s" data-act="cam">🔄 Caméra</button><button class="btn r2" data-act="scanx">✕ Fermer</button></div></div>
 <div id="ov" class="overlay" hidden><div class="modal"><h3 id="mt"></h3><div id="mb"></div><div class="mf"><button class="btn s" data-act="close">Annuler</button><button class="btn g" id="mok">Valider</button></div></div></div>
 
 <script>
@@ -158,12 +163,14 @@ function render(){renderHist();renderArt();renderCli();cinfo();renderInv();badge
 function go(p){if(!canSee(p))return;if(curPage==='hist'&&p!=='hist'){markSeen();badge()}if(p==='hist')seenOpen=+(localStorage.getItem(seenK())||0);curPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p_'+p));document.querySelectorAll('.nb[data-go]').forEach(x=>x.classList.toggle('on',x.dataset.go===p));if(p==='adm')loadUsers();if(p==='hist')renderHist();if(p==='stat')renderStats();if(p==='cat')catOpen();if(p==='stock')renderStock()}
 
 function renderArt(){artSel();const l=artList(),I=showIdx();$('ac').textContent=`(${l.length===articles.length?articles.length:l.length+' / '+articles.length})`;$('aimp').textContent=impTxt('articles');
-  $('art').innerHTML=table(['Réf.','Désignation',...(I?['Indice']:[]),'Stock init.','Prix TTC','#'],pgSlice('art',l,$('as').value+'|'+aSort.k+aSort.dir+aPos+aCF).map(a=>`<tr><td class="mono">${esc(a.reference)}</td><td><b>${esc(a.designation)}</b>${a.variantes?` <span class="bd">${a.variantes.split(',').length} variantes</span>`:''}${(bcOf.get(a.id)||[]).length?`<br><small style="color:#16a34a">🏷️ Code-barres (${bcOf.get(a.id).length})</small>`:''}</td>${I?`<td>${a.indice??''}</td>`:''}<td>${+a.stock_initial||0}</td><td class="pr">${fmt(a.prix)}</td><td class="adm nw"><button class="btn s sm" data-act="bcmod" data-id="${a.id}">🏷️</button> ${btns('articles',a.id)}</td></tr>`))+pgBar('art',l.length)}
+  $('art').innerHTML=table(['Réf.','Désignation',...(I?['Indice']:[]),'Stock init.','Prix TTC','#'],pgSlice('art',l,$('as').value+'|'+aSort.k+aSort.dir+aPos+aCF+($('abc')?.value||'')).map(a=>`<tr><td class="mono">${esc(a.reference)}</td><td><b>${esc(a.designation)}</b>${a.variantes?` <span class="bd">${a.variantes.split(',').length} variantes</span>`:''}${(bcOf.get(a.id)||[]).length?`<br><small style="color:#16a34a">🏷️ Code-barres (${bcOf.get(a.id).length})</small>`:''}</td>${I?`<td>${a.indice??''}</td>`:''}<td>${+a.stock_initial||0}</td><td class="pr">${fmt(a.prix)}</td><td class="adm nw"><button class="btn s sm" data-act="bcmod" data-id="${a.id}">🏷️</button> ${btns('articles',a.id)}</td></tr>`))+pgBar('art',l.length)}
 function renderCli(){const q=$('cs').value,l=clients.filter(c=>match(cKey(c),q));$('cc').textContent=`(${clients.length}${(n=>n?' · 📍 '+n:'')(clients.filter(c=>c.gps).length)})`;$('cimp').textContent=impTxt('clients');
   $('cl').innerHTML=table(['Code','Nom','Matricule fiscal','Régime','Tél.','Adresse','GPS','#'],pgSlice('cli',l,q).map(c=>`<tr><td class="mono">${esc(c.code)}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.matricule_fiscal)}</td><td>${esc(c.regime)}</td><td>${esc(c.telephone)}</td><td>${esc(c.adresse)}</td><td class="nw">${c.gps?`<button class="btn g sm" data-act="gnav" data-id="${c.id}" data-m="g" title="Google Maps">🗺️</button> <button class="btn s sm" data-act="gnav" data-id="${c.id}" data-m="w" title="Waze">🚗</button> `:''}<button class="btn s sm" data-act="gps" data-id="${c.id}" title="Localisation GPS">📍</button></td><td class="adm nw">${btns('clients',c.id)}</td></tr>`))+pgBar('cli',l.length)}
+const linesTxt=c=>(c.lignes||[]).map(l=>(l.reference||'')+' '+(l.designation||'')).join(' ');
+const hitLines=(c,q)=>{q=String(q||'').trim();if(!q||match(c.numero+' '+(c.client?.nom||'')+' '+c.commercial,q))return '';const L=(c.lignes||[]).filter(l=>match((l.reference||'')+' '+(l.designation||''),q)).slice(0,3);return L.length?'<br><small style="color:#2563eb">🔎 '+L.map(l=>esc(String(l.designation||l.reference).slice(0,40))+' × '+(+l.qte||0)).join(' · ')+'</small>':''};
 function renderHist(){if(hAuto)$('hf').value=$('ht').value=dk(Date.now());const q=$('hs').value,[hf,ht]=hRange(),
-  l=allCmd().filter(c=>{const d=dk(c.created_at||Date.now());return (!hf||d>=hf)&&(!ht||d<=ht)&&match(c.numero+' '+(c.client?.nom||'')+' '+c.commercial,q)});histFetch(hf,ht);
-  $('hist').innerHTML=`<p class="mut">${l.length} commande(s)${hf||ht?' — '+(hf===ht?'le '+fd(hf):'du '+(hf?fd(hf):'…')+' au '+(ht?fd(ht):'…')):' — toutes les dates'} · total <b>${fmt(l.reduce((s,c)=>s+(+c.total||0),0))}</b></p>`+table(['N°','Client','Commercial','Date','Total',''],pgSlice('hist',l,q+'|'+hf+'|'+ht).map(c=>`<tr><td>${isNew(c)?'<span class="rdot"></span>':''}<b>${esc(c.numero)}</b></td><td>${esc(c.client?.nom)}</td><td>${esc(c.commercial)}${c.modifie_par?`<br><small style="color:#b45309">✏️ modifié par ${esc(c.modifie_par)} · ${dt(c.modifie_le)}</small>`:''}</td><td>${dt(c.created_at)}</td><td class="pr">${fmt(c.total)}</td><td class="nw">${canEdit()&&c.numero!=='PROVISOIRE'?`<button class="btn s sm" data-act="cedit" data-id="${c.id}">✏️</button> `:''}<button class="btn s sm" data-act="pdf" data-id="${c.id}">📄 PDF</button> <button class="btn s sm" data-act="pdfs" data-id="${c.id}">📃 PDF simple</button> <button class="btn s sm" data-act="xls" data-id="${c.id}">📊</button> <button class="btn s sm" data-act="ccopy" data-id="${c.id}">📋 Copier</button> <button class="btn s sm" data-act="ccopyr" data-id="${c.id}">📋 Copier inversé</button> <button class="btn r sm adm" data-act="del" data-t="commandes" data-id="${c.id}">🗑️</button></td></tr>`))+pgBar('hist',l.length)+(l.length?'':'<p class="mut"><button class="btn s sm" data-act="hall">Voir toutes les dates</button></p>')}
+  l=allCmd().filter(c=>{const d=dk(c.created_at||Date.now());return (!hf||d>=hf)&&(!ht||d<=ht)&&match(c.numero+' '+(c.client?.nom||'')+' '+c.commercial+' '+linesTxt(c),q)});histFetch(hf,ht);
+  $('hist').innerHTML=`<p class="mut">${l.length} commande(s)${hf||ht?' — '+(hf===ht?'le '+fd(hf):'du '+(hf?fd(hf):'…')+' au '+(ht?fd(ht):'…')):' — toutes les dates'} · total <b>${fmt(l.reduce((s,c)=>s+(+c.total||0),0))}</b></p>`+table(['N°','Client','Commercial','Date','Total',''],pgSlice('hist',l,q+'|'+hf+'|'+ht).map(c=>`<tr><td>${isNew(c)?'<span class="rdot"></span>':''}<b>${esc(c.numero)}</b></td><td>${esc(c.client?.nom)}${hitLines(c,q)}</td><td>${esc(c.commercial)}${c.modifie_par?`<br><small style="color:#b45309">✏️ modifié par ${esc(c.modifie_par)} · ${dt(c.modifie_le)}</small>`:''}</td><td>${dt(c.created_at)}</td><td class="pr">${fmt(c.total)}</td><td class="nw">${canEdit()&&c.numero!=='PROVISOIRE'?`<button class="btn s sm" data-act="cedit" data-id="${c.id}">✏️</button> `:''}<button class="btn s sm" data-act="pdf" data-id="${c.id}">📄 PDF</button> <button class="btn s sm" data-act="pdfs" data-id="${c.id}">📃 PDF simple</button> <button class="btn s sm" data-act="xls" data-id="${c.id}">📊</button> <button class="btn s sm" data-act="ccopy" data-id="${c.id}">📋 Copier</button> <button class="btn s sm" data-act="ccopyr" data-id="${c.id}">📋 Copier inversé</button> <button class="btn r sm adm" data-act="del" data-t="commandes" data-id="${c.id}">🗑️</button></td></tr>`))+pgBar('hist',l.length)+(l.length?'':'<p class="mut"><button class="btn s sm" data-act="hall">Voir toutes les dates</button></p>')}
 
 // ── Nouvelle commande ──
 function dd(k){const c=k==='c',q=$(c?'cq':'aq').value,box=$(c?'ddc':'dda');
@@ -292,6 +299,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.pgi)pgTo(t.dataset.pgi);
   if(t.dataset.pf){const P=pdfCfg(),k=t.dataset.pf,p=t.dataset.pp;let v=t.value;if(p==='s')v=Math.round(Math.min(20,Math.max(5,parseFloat(String(v).replace(',','.'))||PDF_DEF[k].s))*2)/2;P[k][p]=v;await setReg({pdf:P});renderPdfCfg()}
   if(t.id==='asel'){aSort.k=t.value;renderArt()}
+  if(t.id==='abc')renderArt();
   if(t.dataset.perm){const u=users.find(x=>x.id===t.dataset.perm),cur=new Set(u.onglets||DEF);t.checked?cur.add(t.dataset.tab):cur.delete(t.dataset.tab);
     if(![...cur].some(k=>!['edit','all','indice'].includes(k))){t.checked=true;return toast('Au moins un onglet doit rester visible',1)}
     const arr=TABS.map(x=>x[0]).filter(k=>cur.has(k));try{await rd(sb.from('profiles').update({onglets:arr}).eq('id',u.id));u.onglets=arr;if(u.id===me.id){me.onglets=arr;localStorage.setItem('bcme',JSON.stringify(me));renderArt()}toast('Accès mis à jour')}catch(x){toast(x.message,1);t.checked=!t.checked}}
@@ -300,6 +308,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='fi'&&t.files[0]){try{if(t.dataset.t==='indvar')await importIV(t.files[0]);else await importFile(t.dataset.t,t.files[0])}catch(x){toast('Import : '+x.message,1)}t.value=''}});
 $('mok').onclick=async()=>{$('mok').disabled=true;try{await okFn()}finally{$('mok').disabled=false}};
 $('ov').onclick=e=>{if(e.target===$('ov'))closeModal()};addEventListener('keydown',e=>{if(ddNav(e))return;if(e.key==='Escape'){closeModal();closeScan()}if(e.key==='Enter'){if(e.target.dataset.cq){catToBon(e.target.dataset.cq);return}if(e.target.dataset.pgi){pgTo(e.target.dataset.pgi);return}if(e.target.id==='iqte')isave();if(e.target.id==='iq'){const id=bcIdx.get(e.target.value.trim());if(id)pickI({id});else ddFirst(e)}if(e.target.id==='aq'){const id=bcIdx.get(e.target.value.trim());if(id)pickA({id});else ddFirst(e)}if(e.target.id==='cq')ddFirst(e);if(e.target.dataset.q!==undefined){e.target.blur();$('aq').focus()}}});
+$('pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';decodePhoto(f)};
 $('hs').oninput=renderHist;$('as').oninput=renderArt;$('cs').oninput=renderCli;
 $('cq').oninput=$('cq').onfocus=()=>dd('c');$('aq').oninput=$('aq').onfocus=()=>dd('a');
 // ══ Inventaire ══
@@ -323,7 +332,7 @@ function banner(){$('ibn').innerHTML=pendingCode?`<div class="card" style="backg
 function pickI(d){const a=artMap.get(d.id);if(!a)return;$('ddi').hidden=true;
   if(pendingCode){const c=pendingCode;return modal('Associer le code-barres',`<p>Associer <b>${esc(c)}</b> à <b>${esc(a.designation)}</b> ?</p>`,async()=>{if(await doOp({t:'bc',code:c,article_id:a.id})){pendingCode=null;banner();closeModal();selA(a)}})}
   selA(a)}
-function selA(a){selArt=a;$('iq').value='';$('ddi').hidden=true;go('inv');renderSel();setTimeout(()=>{const q=$('iqte');q.focus();q.select()},60)}
+function selA(a){selArt=a;$('iq').value='';$('ddi').hidden=true;go('inv');renderSel();if(IOS)return kbQty(()=>$('iqte'));setTimeout(()=>{const q=$('iqte');q.focus();q.select()},60)}
 function renderSel(){const a=selArt,el=$('isel');if(!a){el.innerHTML='';return}
   const cur=myInv.get(a.id),bc=bcOf.get(a.id)||[];
   el.innerHTML=`<div class="card"><button class="btn r2 sm" data-act="isel_x" style="float:right" title="Fermer">✕</button><b>${esc(a.designation)}</b><br><small class="mut">${esc(a.reference)}</small>
@@ -380,8 +389,9 @@ async function startCam(){stopCam();
   cons.push({facingMode:{exact:'environment'},width:{ideal:RES.w},height:{ideal:RES.h}},{facingMode:{ideal:'environment'}});
   for(const vc of cons){try{stream=await navigator.mediaDevices.getUserMedia({video:vc});break}catch{}}
   if(!stream)throw new Error('aucune caméra arrière accessible');
-  const v=$('sv');v.srcObject=stream;await v.play();
+  const v=$('sv');v.setAttribute('playsinline','');v.setAttribute('autoplay','');v.muted=true;v.srcObject=stream;await v.play();$('pbtn').hidden=!IOS;
   const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities?.()||{};$('tbtn').hidden=!cp.torch;torchOn=false;
+  if(IOS&&cp.zoom){try{const z=Math.min(cp.zoom.max,Math.max(cp.zoom.min,2));await tr.applyConstraints({advanced:[{zoom:z}]})}catch(e){}}
   if(cp.focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
   $('sh').textContent=(d?.label||'Caméra')+(camList.length>1?' — 🔄 pour changer de caméra':'');loop()}
 function camNext(){if(camList.length<2)return;camIdx=(camIdx+1)%camList.length;localStorage.setItem('bccam',camList[camIdx].deviceId);startCam().catch(e=>toast(e.message,1))}
@@ -400,7 +410,30 @@ async function loop(){const my=++lid,v=$('sv');scanOn=true;let bd=null;
         cv.width=tw;cv.height=th;cx.drawImage(v,sx,sy,sw,sh,0,0,tw,th);
         const d=cx.getImageData(0,0,tw,th).data,g=new Uint8ClampedArray(tw*th);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
         try{c=R.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,tw,th)))).getText()}catch{}finally{R.reset()}}
-      if(c&&scanOn&&my===lid){navigator.vibrate?.(60);closeScan();handleCode(String(c).trim())}}catch{}}}
+      if(c&&scanOn&&my===lid){navigator.vibrate?.(60);closeScan();fromScan=true;try{handleCode(String(c).trim())}finally{fromScan=false}}}catch{}}}
+// iPhone : Safari n'ouvre le clavier que si le focus est donné pendant un geste de l'utilisateur.
+// Recherche (appui sur l'article) : focus immédiat. Après un scan (aucun geste) : un appui n'importe où ouvre le clavier.
+let fromScan=false;
+function kbQty(get){const f=()=>{const q=get();if(q){q.focus();try{q.select()}catch(e){}}return !!q};
+  if(!fromScan){f();setTimeout(f,120);return}
+  $('tapq')?.remove();const d=document.createElement('div');d.id='tapq';d.innerHTML='<b>👆 Touchez l’écran pour saisir la quantité</b>';document.body.appendChild(d);
+  const end=()=>{d.remove();clearTimeout(tm)},tm=setTimeout(end,12000);
+  d.addEventListener('click',e=>{e.preventDefault();f();end()},{once:true})}
+function mkZX(){if(!window.ZXing)return null;const H=new Map(),F=ZXing.BarcodeFormat;H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.CODE_93,F.ITF,F.CODABAR,F.QR_CODE]);H.set(ZXing.DecodeHintType.TRY_HARDER,true);const R=new ZXing.MultiFormatReader();R.setHints(H);return R}
+// iPhone : lecture d'une PHOTO (appareil photo natif : mise au point et définition bien meilleures que le flux vidéo)
+async function decodePhoto(f){if(!f)return;const R=mkZX();if(!R)return toast('Lecteur indisponible',1);$('sh').textContent='Lecture de la photo…';
+  try{let bmp;try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{bmp=await createImageBitmap(f)}
+    const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let c=null;
+    for(const sz of [1600,1100,2200,800]){for(const rot of [0,90]){const sc=Math.min(1,sz/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*sc),h=Math.round(bmp.height*sc);
+      if(rot){cv.width=h;cv.height=w;cx.setTransform(0,1,-1,0,h,0)}else{cv.width=w;cv.height=h;cx.setTransform(1,0,0,1,0,0)}
+      cx.drawImage(bmp,0,0,w,h);cx.setTransform(1,0,0,1,0,0);
+      const W=cv.width,Hh=cv.height,d=cx.getImageData(0,0,W,Hh).data,g=new Uint8ClampedArray(W*Hh);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
+      try{c=R.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,W,Hh)))).getText()}catch{}finally{R.reset()}
+      if(c)break;await new Promise(r=>setTimeout(r))}if(c)break}
+    bmp.close?.();
+    if(!c){$('sh').textContent='';return toast('Code non lu : cadrez le code seul, bien éclairé, et reprenez la photo',1)}
+    closeScan();fromScan=true;try{handleCode(String(c).trim())}finally{fromScan=false}}
+  catch(e){toast('Photo illisible : '+e.message,1)}}
 function handleCode(c){const id=bcIdx.get(c);
   if(scanMode==='link'){const a=linkArt;if(!a)return;if(id===a.id)return toast('Ce code est déjà sur cet article');
     if(id)return toast('Code déjà utilisé par : '+(artMap.get(id)?.designation||'un autre article'),1);
@@ -517,7 +550,7 @@ async function onBackupFile(f){let b;try{b=JSON.parse(await f.text())}catch{retu
     if($('u_c').value.trim().toUpperCase()!=='RESTAURER')return toast('Confirmation incorrecte',1);
     try{await flushQ();await flushQ2();dl('Securite-avant-restauration-'+new Date().toISOString().slice(0,10)+'.json',await getBackup());
       const {error}=await sb.rpc('restore_backup',{p:b});if(error)throw new Error(error.message);closeModal();toast('Restauration terminée');await loadAll()}catch(e){toast(e.message,1)}},'Restaurer')}
-function focusQty(id){const i=panier.findIndex(p=>p.id===id);setTimeout(()=>{const q=document.querySelector(`[data-q="${i}"]`);if(q){q.focus();q.select()}},80)}
+function focusQty(id){const i=panier.findIndex(p=>p.id===id);if(IOS)return kbQty(()=>document.querySelector(`[data-q="${i}"]`));setTimeout(()=>{const q=document.querySelector(`[data-q="${i}"]`);if(q){q.focus();q.select()}},80)}
 // ══ Indice (classement), variantes (quantités +/−), réglage admin ══
 const idxOn=()=>!!(metaRows.find(r=>r.key==='reglages')?.value?.tri_indice);
 function sortedLines(o){const L=[...(o.lignes||[])];if(!idxOn())return L;
@@ -555,7 +588,7 @@ document.addEventListener('input',e=>{const b=DDM[e.target.id];if(b)$(b).dataset
 function artList(){const q=$('as').value,k=aSort.k;
   let fq=q,rest='';if(aCF){const mm=q.trim().match(/^(\S+)\s+([\s\S]*)$/);if(mm){fq=mm[1];rest=mm[2].trim()}else fq=q.trim()}
   const qq=norm(fq).replace(/[^a-z0-9]/g,''),ql=(qq.match(/^[a-z]+/)||[''])[0].slice(0,3),qd=qq.replace(/[a-z]/g,'').slice(0,3);
-  const l=articles.filter(a=>(!aPos||(+a.stock_initial||0)>0)&&(aCF?((!qq||(m=>m&&m[1].startsWith(ql)&&m[2].startsWith(qd))(norm(a.reference).match(/^([a-z]{3})(\d{3})/)))&&(!rest||match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),rest))):match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q)));
+  const bcf=$('abc')?.value||'',l=articles.filter(a=>(!aPos||(+a.stock_initial||0)>0)&&(!bcf||(bcf==='avec')===!!(bcOf.get(a.id)||[]).length)&&(aCF?((!qq||(m=>m&&m[1].startsWith(ql)&&m[2].startsWith(qd))(norm(a.reference).match(/^([a-z]{3})(\d{3})/)))&&(!rest||match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),rest))):match((a.reference||'')+' '+a.designation+' '+(bcOf.get(a.id)||[]).join(' '),q)));
   return l.sort((a,b)=>(k==='reference'||k==='designation'?String(a[k]||'').localeCompare(String(b[k]||''),'fr',{numeric:true}):(+a[k]||0)-(+b[k]||0))*aSort.dir)}
 function artBtns(){$('adir').textContent=aSort.dir>0?'↑ Croissant':'↓ Décroissant';$('apos').className='btn sm '+(aPos?'g':'s');$('apos').textContent=aPos?'✓ Stock positif':'📦 Stock positif';$('acf').className='btn sm '+(aCF?'g':'s');$('acf').textContent=aCF?'✓ Code.F':'Code.F';$('as').placeholder=aCF?'Code famille (ex. 022), puis espace + suite de la recherche…':'🔍 Réf. ou désignation…'}
 function xafil(){const l=artList(),q=$('as').value.trim();if(!l.length)return toast('Aucun article affiché',1);
